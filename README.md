@@ -39,7 +39,8 @@ curl -fsSL https://raw.githubusercontent.com/rmach89/XboxPC-bato-hippos/main/ins
 That's all. The script downloads the rest of Xbox PC from this repository, installs it, and downloads the latest Nexus Launcher AppImage from its GitHub releases, checked against the release's SHA-512 checksum. On Batocera it asks one question (Launch Single Game). Then:
 
 1. Restart EmulationStation (Main Menu > Quit > Restart EmulationStation).
-2. Open **Nexus Launcher** from the Xbox PC list, sign in, and install the **Nexus Runtime** from its Settings before playing.
+2. Open **Nexus Launcher** from the Xbox PC list and sign in.
+3. In Nexus Launcher's **Settings**, install the **Standard runtime** (once; updates come from the same screen). CachyOS is an optional alternative some games prefer. Nexus Launcher checks its runtimes itself, so this step stays in its own Settings.
 
 **Updating:** run the same command again. Your settings, sign-in and games are kept.
 

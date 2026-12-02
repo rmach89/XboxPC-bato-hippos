@@ -4,7 +4,9 @@
     <path>./Nexus Launcher.xboxpc</path>
     <name> Nexus Launcher</name>
     <sortname> Nexus Launcher</sortname>
-    <desc>Your Microsoft Store and PC Game Pass games, played on this machine. Sign in with your Microsoft account, then browse the Store, install games you own or get with PC Game Pass, and play them here. Installed games appear in this list.
+    <desc>Your Microsoft Store and PC Game Pass games, played on this machine.
+
+First time: sign in with your Microsoft account, then open Settings and install the Standard runtime (once; it updates from the same screen). Then browse the Store and install games you own or get with PC Game Pass. Installed games appear in this list.
 
 Hold View + Menu for 2 seconds to close Nexus Launcher and any game. Updates for the launcher, its runtime and your games are in Nexus Launcher's Settings.
 
