@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<gameList>
+  <game>
+    <path>./Nexus Launcher.xboxpc</path>
+    <name> Nexus Launcher</name>
+    <sortname> Nexus Launcher</sortname>
+    <desc>Your Microsoft Store and PC Game Pass games, played on this machine. Sign in with your Microsoft account, then browse the Store, install games you own or get with PC Game Pass, and play them here. Installed games appear in this list.
+
+Hold View + Menu for 2 seconds to close Nexus Launcher and any game. Updates for the launcher, its runtime and your games are in Nexus Launcher's Settings.
+
+Nexus Launcher is an independent open-source project, not made by or affiliated with Microsoft. A valid game license is required.</desc>
+    <image>./images/nexus-launcher.png</image>
+    <thumbnail>./images/nexus-launcher.png</thumbnail>
+    <developer>Nexus Launcher project</developer>
+    <publisher>Open source</publisher>
+    <genre>Launcher</genre>
+    <players>1</players>
+  </game>
+</gameList>

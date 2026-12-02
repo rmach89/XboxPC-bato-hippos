@@ -1,68 +1,133 @@
 # Xbox PC for Batocera and HippOS
 
-Adds an **Xbox PC** system to the Batocera and HippOS carousels for the Microsoft Store and PC Game Pass games you own, played locally through [Nexus Launcher](https://github.com/domsvoboda/nexus-launcher).
+Adds an **Xbox PC** system to the Batocera and HippOS carousels (under Microsoft, next to Xbox, Xbox 360 and Xbox Cloud Gaming) for the Microsoft Store and PC Game Pass games you own. The games run on your machine through [Nexus Launcher](https://github.com/domsvoboda/nexus-launcher). Nothing streams.
 
-> **Status: planning and testing.** The add-on isn't built yet. Right now this repo holds the design, the art, and a test script that checks whether Nexus Launcher runs and signs in on your machine.
+> **Version 0.1.0: untested on real hardware.** Nexus Launcher officially supports desktop Linux, not Batocera or HippOS. Signing in is the biggest unknown (see *Known risks*). Please report what works and what doesn't.
 
-## Testing Nexus Launcher first
+![Sample 3D game case](art/3dbox-example.png)
 
-Nexus Launcher officially supports desktop Linux (SteamOS, Fedora, Arch, Ubuntu 24.04+), not Batocera or HippOS. Before anything else is built, it has to run and sign in there.
+## What you get
 
-1. Copy `tools/batocera-nexus-setup.sh` to the share folder (`\\BATOCERA\share\`).
-2. SSH in (`root` / `linux` by default) and run:
+- **An Xbox PC system** in the carousel, with its logo. Your own background can go in too (see *Carousel background*).
+- **Nexus Launcher** at the top of the Xbox PC list: sign in, browse the Store, install and update games.
+- **Your installed games in the list.** Each one starts straight into the game. New installs show up after you close Nexus Launcher.
+- **3D game boxes** (optional): a black case with the Xbox PC header, a green line, the game's Store cover, and the stacked logo and the game's name on the spine.
+- **Controller combos**, while Nexus Launcher or a game is open:
+
+  | Combo | Does |
+  |---|---|
+  | Hold **View + Menu** for 2 s (Share/Create + Options, Select + Start) | Closes the game and Nexus Launcher |
+  | Hold **LB + RB + LT + RT** for 1 s (L1 + R1 + L2 + R2), or **F8** | Adds or removes the game you're playing in the list |
+- **Launch Single Game** (optional, Batocera): picking Xbox PC opens Nexus Launcher straight away while it's the only entry, and closing it goes back to the carousel.
+- **F1 > Applications** (Batocera) or the desktop menu (HippOS): *Xbox PC* and *Xbox PC Uninstaller*.
+
+Nexus Launcher handles the Microsoft side: sign-in, licenses, downloads, the Nexus Runtime (Proton-based), and updates for itself, its runtime and your games, all from its own **Settings**.
+
+## What you need
+
+- Batocera or HippOS on an **x86_64 PC** with a Vulkan-capable GPU. ARM64 is experimental in Nexus Launcher.
+- A recent system: Nexus Launcher's runtime needs **glibc 2.38 or newer**.
+- A Microsoft account that owns the games, or **PC Game Pass** (not Core or Standard).
+- Space for the games. They install to `/userdata/system/Games`.
+
+## Install
+
+1. Download this repository (Code > Download ZIP) and unzip it into the share folder (`\\BATOCERA\share`, which is `/userdata`).
+2. Open a terminal (F1 > Applications > xterm, or SSH as `root` / `linux`) and run:
    ```sh
-   bash /userdata/batocera-nexus-setup.sh
+   bash /userdata/XboxPC-bato-hippos-main/install.sh
    ```
-3. In EmulationStation: Game Settings > Update Gamelists, then start **Nexus Launcher** from Ports.
-4. Sign in, then install the **Nexus Runtime** from Nexus Launcher's Settings.
+   Or without downloading the zip first:
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/rmach89/XboxPC-bato-hippos/main/install.sh -o /tmp/xboxpc-install.sh
+   bash /tmp/xboxpc-install.sh
+   ```
+3. Answer the Launch Single Game question (Batocera), then restart EmulationStation.
+4. Open **Nexus Launcher** from the Xbox PC list, sign in, and install the **Nexus Runtime** from its Settings before playing.
 
-The script checks glibc (2.38+ needed) and Vulkan, downloads the latest x86_64 AppImage from Nexus Launcher's releases, and adds a Ports entry that starts it with `--no-sandbox` (Batocera runs as root). Output goes to `/userdata/system/logs/nexus-launcher.log`.
+The installer downloads the latest Nexus Launcher AppImage from its GitHub releases and checks it against the release's SHA-512 checksum. If there's no internet during the install, it's downloaded the first time you open Xbox PC.
 
-**Known risk:** Nexus Launcher stores your Microsoft sign-in in a system wallet (Secret Service / KWallet), which Batocera doesn't ship. Sign-in is the step most likely to fail.
+Options, set before the command:
 
-## Planned features
+| Option | Does |
+|---|---|
+| `XBOXPC_SINGLE_LAUNCH=yes` / `no` | Answers the Launch Single Game question |
+| `XBOXPC_APPIMAGE=/path/to/Nexus-Launcher.AppImage` | Uses an AppImage you already have |
 
-**Carousel and game list**
-- An **Xbox PC** system in the Microsoft group (`xboxpc`), with its own logo and background.
-- The game list starts with **Nexus Launcher**, followed by your **installed** games (all of them, or only the ones you pick). Each game launches directly through Nexus Launcher's `--launch-game` option.
-- **3D game boxes** (Settings, off by default): a black case with the Xbox PC header, a green line, and the stacked logo plus the game's name on the spine. The cover is the game's tall Store cover, falling back to the square art. Needs Pillow; without it, games keep their flat covers.
-- **Launch Single Game** (optional) and a return to the carousel on exit.
+Running the installer again updates Xbox PC and keeps your settings, sign-in and games.
 
-**Batocera vs HippOS**
+## Settings
+
+In `/userdata/system/add-ons/xboxpc/config.json` (also reachable over the network share):
+
+| Setting | Default | |
+|---|---|---|
+| `game_list` | `"all"` | `"all"` installed games, `"picked"` only games you add with the combo, or `"off"` |
+| `game_list_3d` | `false` | `true` for 3D game boxes. Needs Pillow; without it, games keep flat covers |
+| `exit_hold_seconds` | `2` | How long to hold View + Menu |
+| `add_hold_seconds` | `1` | How long to hold LB + RB + LT + RT |
+| `return_to_carousel` | `true` | With Launch Single Game, go back to the carousel when Nexus Launcher closes |
+
+Changes apply the next time you close Nexus Launcher (the list is refreshed then). A Settings screen is planned (see *Roadmap*).
+
+## Carousel background
+
+Put a 1920×1080 JPG at `/userdata/system/add-ons/xboxpc/custom/xboxpc-background.jpg`, then run the installer again. Themes with per-system backgrounds (like Carbon) will use it. Without one, themes show their default.
+
+## Batocera and HippOS
+
 | | Batocera | HippOS |
 |---|---|---|
-| Xbox PC Settings | F1 > Applications | Under Nexus Launcher in the game list |
-| Game list | Nexus Launcher, then games | Nexus Launcher, Settings, then games |
+| Shortcuts | F1 > Applications | Desktop applications menu |
+| Carousel art | System themes and `/userdata/themes` | `/userdata/themes` only |
+| After a reboot or update | A service puts the shortcuts and art back | Nothing needed: everything is in `/userdata` |
+| Launch Single Game | Asked during install | Off |
+| File owner | root | The HippOS user |
 
-**Controller helper** (runs while Nexus Launcher or a game is open)
-- Hold **View + Menu** to exit back to EmulationStation.
-- Hold **LB + RB + LT + RT** (or **F8**) to add or remove the current game in the list.
-- Controller disconnect and low-battery messages.
+## Known risks
 
-**Profiles and PIN**
-- A "Who's playing?" screen, with each person having their own Microsoft sign-in through Nexus Launcher's profiles, and an optional PIN. Still to check: whether profiles share installed games.
+- **Sign-in:** Nexus Launcher stores your sign-in in a system wallet (Secret Service or KWallet), which Batocera doesn't ship. This is the step most likely to fail.
+- **Passkeys:** if passkey sign-in hangs, Nexus Launcher's fallback needs Google Chrome. Sign in with your password or the Microsoft Authenticator app instead.
+- **Root:** Batocera runs everything as root, so Nexus Launcher starts with `--no-sandbox`.
+- **In-app updates:** Nexus Launcher only updates itself when its file isn't writable by others. A `/userdata` on exFAT or NTFS ignores permissions; run `bash /userdata/system/add-ons/xboxpc/Fetch-Nexus.sh` to update it instead.
+- **Games:** support varies per game. See Nexus Launcher's [compatibility list](https://github.com/domsvoboda/nexus-launcher/wiki/Compatibility).
 
-**Handled by Nexus Launcher itself**
-Updates for the launcher, backend, runtimes and games; Store region and language; download speed limit; offline play; diagnostic logs; an in-game FPS counter.
+## Logs
 
-**Not carried over from Xbox Cloud Gaming**
-Stream and picture settings, the intro video, vibration strength, and the sign-in keyboard (Nexus has its own).
+All in `/userdata/system/logs`: `xboxpc-install.log`, `xboxpc.log` (launches and the controller helper), `xboxpc-gamelist.log`. For account, library or download problems, use Nexus Launcher's own Settings > Nexus backend > Open backend diagnostic log.
 
-## Art
+## Uninstall
 
-| File | Use |
-|---|---|
-| `art/xboxpc-logo.png` | Carousel logo, 3D box header |
-| `art/xboxpc-logo-stacked.png` | 3D box spine |
-| `art/3dbox-example.png` | Sample 3D case, with a made-up stand-in cover |
+F1 > Applications > **Xbox PC Uninstaller**, or:
+```sh
+bash /userdata/system/add-ons/xboxpc/uninstall.sh
+```
+Your sign-in, settings and Nexus Launcher stay in `/userdata/system/add-ons/xboxpc` so reinstalling picks up where you left off. Add `--all` to remove those too. Installed games are never deleted; remove them in Nexus Launcher first if you want the space back.
 
-## What you'll need
+## Roadmap
 
-- Batocera or HippOS on an x86_64 PC with a Vulkan-capable GPU.
-- A Microsoft account that owns the games, or PC Game Pass (not Core or Standard).
-- Space for the games themselves.
+- **Xbox PC Settings screen**: in F1 on Batocera, and in the Xbox PC list on HippOS.
+- **Profiles and PIN**: a "Who's playing?" screen, each person with their own Microsoft sign-in (Nexus Launcher supports separate profiles).
+- **Controller messages**: disconnect and low-battery notices.
+
+## Files
+
+```
+install.sh, uninstall.sh            one-step install and removal
+system/add-ons/xboxpc/              what gets installed
+  Install-XboxPC.sh                 sets up the system, art, shortcuts, service
+  Fetch-Nexus.sh                    downloads and checks the Nexus Launcher AppImage
+  Launch-XboxPC.sh                  starts Nexus Launcher or a game
+  xboxpc-helper.py                  controller combos
+  Sync-GameList.py                  installed games -> Batocera's list
+  gamebox3d.py                      3D game cases
+  Return-To-Carousel.py, launchsingle/   from Xbox Cloud Gaming for Batocera
+tools/batocera-nexus-setup.sh       the original test script (Ports entry only)
+art/                                logos and the sample case
+```
 
 ## Credits
 
 - [Nexus Launcher](https://github.com/domsvoboda/nexus-launcher) by domsvoboda (MIT), built on [Xodus](https://github.com/xodus-gaming/xodus).
+- Return to carousel and Launch Single Game from [Xbox Cloud Gaming for Batocera](https://github.com/rmach89/xcloud-batocera-hippos).
 - Not affiliated with Microsoft or Xbox. Xbox is a trademark of Microsoft. A valid game license is required.

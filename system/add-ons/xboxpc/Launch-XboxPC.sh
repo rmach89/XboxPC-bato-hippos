@@ -1,0 +1,121 @@
+#!/bin/bash
+# Starts Nexus Launcher for Xbox PC.
+#   from the carousel (the xboxpc system):  Launch-XboxPC.sh --from-es <entry>
+#     an entry holding "launcher" opens Nexus Launcher;
+#     one holding "game <16-hex id>" starts that game straight away
+#   from F1 > Applications:                 Launch-XboxPC.sh
+#   one game directly:                      Launch-XboxPC.sh --game <id>
+FILES="${XBOXPC_HOME:-/userdata/system/add-ons/xboxpc}"
+APP="$FILES/nexus/Nexus-Launcher.AppImage"
+PROFILE="$FILES/profile"
+LOGDIR=/userdata/system/logs
+mkdir -p "$LOGDIR"
+: > "$LOGDIR/xboxpc.log"
+exec >> "$LOGDIR/xboxpc.log" 2>&1
+echo "$(date): launching Xbox PC${1:+ ($*)}"
+OS=batocera
+[ -f "${XBOXPC_HIPPOS_VERSION:-/usr/share/hippos/version}" ] && OS=hippos
+
+# which entry: Nexus Launcher itself, or one game
+GAME_ID=""
+if [ "$1" = "--from-es" ] && [ -f "$2" ]; then
+    entry="$(head -c 64 "$2" | tr -d '\r' | head -n1)"
+    case "$entry" in
+        game\ *) GAME_ID="${entry#game }" ;;
+    esac
+elif [ "$1" = "--game" ]; then
+    GAME_ID="$2"
+fi
+if [ -n "$GAME_ID" ] && ! printf '%s' "$GAME_ID" | grep -qE '^[a-f0-9]{16}$'; then
+    echo "not a Nexus game ID: $GAME_ID; opening Nexus Launcher instead"
+    GAME_ID=""
+fi
+[ -n "$GAME_ID" ] && echo "game from Batocera's list: $GAME_ID ($(basename "$2"))"
+
+# Nexus Launcher itself: downloaded on install, or now if that didn't happen
+if [ ! -x "$APP" ]; then
+    echo "Nexus Launcher isn't downloaded yet: downloading it now"
+    bash "$FILES/Fetch-Nexus.sh" || { echo "Couldn't get Nexus Launcher; see above."; exit 1; }
+fi
+
+# back to the carousel afterwards: only when the list holds just Nexus
+# Launcher and Launch Single Game opened it (as Xbox Cloud Gaming does)
+TRIGGER=""
+LS_SCRIPT=/userdata/system/configs/emulationstation/scripts/game-selected/launchsingle-launch.sh
+LS_LIST=/userdata/system/launchsingle.systems
+ROMS=/userdata/roms/xboxpc
+entries="$(find "$ROMS" -maxdepth 1 -type f -name '*.xboxpc' 2>/dev/null | wc -l)"
+SINGLE=off
+if [ -f "$LS_SCRIPT" ]; then
+    if [ ! -f "$LS_LIST" ] || tr -d '\r' < "$LS_LIST" | grep -qx '[[:space:]]*xboxpc[[:space:]]*'; then SINGLE=on; fi
+fi
+if [ "$1" = "--from-es" ] && [ -z "$GAME_ID" ] && [ "$SINGLE" = on ] && [ "$entries" -le 1 ]; then
+    TRIGGER="/tmp/xboxpc-closed.$$"
+    rm -f "$TRIGGER"
+    XBOXPC_HOME="$FILES" setsid python3 "$FILES/Return-To-Carousel.py" --armed "$TRIGGER" < /dev/null > /dev/null 2>&1 &
+fi
+
+# F1 > Applications shortcuts live in a system folder a Batocera update
+# replaces: put back any that went missing, from the copies in /userdata
+if [ "$OS" = batocera ]; then
+    APPS=/userdata/system/.local/share/applications
+    SYSAPPS=/usr/share/applications
+    restored=0
+    for f in xboxpc.desktop xboxpc-uninstall.desktop; do
+        if [ -f "$APPS/$f" ] && [ ! -f "$SYSAPPS/$f" ] && cp -f "$APPS/$f" "$SYSAPPS/$f" 2>/dev/null; then
+            chmod 755 "$SYSAPPS/$f"; restored=$((restored+1))
+        fi
+    done
+    [ "$restored" -gt 0 ] && { echo "Put back $restored F1 shortcut(s) after a Batocera update."; rm -rf /userdata/system/.cache/menus; }
+fi
+
+# HippOS turns controller combos into key presses for EmulationStation;
+# switched off while Nexus Launcher is open (our View+Menu hold closes it)
+HOTKEYS=""
+if [ "$OS" = hippos ] && command -v hippos-hotkeys >/dev/null 2>&1; then
+    HOTKEYS=hippos-hotkeys
+    hippos-hotkeys --new-context xboxpc '{}' >/dev/null 2>&1 && echo "HippOS: its controller hotkeys are off while Xbox PC is open"
+fi
+
+# AppImages mount themselves with FUSE; without it they unpack and run instead
+have_fuse() {
+    [ -e /dev/fuse ] || return 1
+    command -v fusermount >/dev/null 2>&1 || command -v fusermount3 >/dev/null 2>&1
+}
+if ! have_fuse; then
+    export APPIMAGE_EXTRACT_AND_RUN=1
+    echo "no FUSE: running the AppImage unpacked"
+fi
+
+mkdir -p "$PROFILE" && chmod 700 "$PROFILE" 2>/dev/null
+ARGS=(--no-sandbox --nexus-profile "$PROFILE")
+[ -n "$GAME_ID" ] && ARGS+=(--launch-game "$GAME_ID")
+
+"$APP" "${ARGS[@]}" &
+NEXUS_PID=$!
+echo "Nexus Launcher started (pid $NEXUS_PID)"
+# the controller helper: View+Menu closes everything, LB+RB+LT+RT / F8
+# adds or removes the current game in Batocera's list
+XBOXPC_HOME="$FILES" python3 "$FILES/xboxpc-helper.py" --nexus-pid "$NEXUS_PID" ${GAME_ID:+--game "$GAME_ID"} &
+HELPER_PID=$!
+wait "$NEXUS_PID"
+echo "$(date): Nexus Launcher exited with code $?"
+kill "$HELPER_PID" 2>/dev/null
+[ -n "$HOTKEYS" ] && hippos-hotkeys --default-context >/dev/null 2>&1
+
+# games installed or removed in Nexus Launcher: bring Batocera's list up to date
+if XBOXPC_HOME="$FILES" python3 "$FILES/Sync-GameList.py" sync | grep -q '^changed$'; then
+    : > /tmp/xboxpc-gamelist-changed
+fi
+
+if [ -n "$TRIGGER" ]; then
+    echo xboxpc > /tmp/launchsingle_hold
+    : > "$TRIGGER"
+    setsid bash -c "sleep 5; rm -f '$TRIGGER'" < /dev/null > /dev/null 2>&1 &
+fi
+if [ -f /tmp/xboxpc-gamelist-changed ]; then
+    rm -f /tmp/xboxpc-gamelist-changed
+    echo "Batocera's game list changed: reloading EmulationStation's games"
+    setsid bash -c "sleep 2; curl -s -m 5 http://127.0.0.1:1234/reloadgames" < /dev/null > /dev/null 2>&1 &
+fi
+exit 0

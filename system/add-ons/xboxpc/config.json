@@ -1,0 +1,11 @@
+{
+  "_help": "Settings for Xbox PC. Edit and save; the next launch uses them. game_list: \"all\" (every installed game), \"picked\" (only games you add with LB+RB+LT+RT or F8) or \"off\". game_list_3d: true for 3D game boxes. exit_hold_seconds: how long to hold View+Menu to close Nexus Launcher and the game. If this file has a mistake, the defaults are used and /userdata/system/logs/xboxpc.log says so.",
+  "game_list": "all",
+  "game_list_3d": false,
+  "exit_hold_seconds": 2,
+  "add_hold_seconds": 1,
+  "return_to_carousel": true,
+  "return_to_carousel_delay": 0.3,
+  "picked": [],
+  "hidden": []
+}
