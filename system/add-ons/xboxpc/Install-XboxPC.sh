@@ -46,6 +46,7 @@ fi
 mkdir -p "$ES" "$ROMS/images" "$FILES/custom" || { echo "Install failed: could not create folders."; exit 1; }
 
 # Windows line endings from copying on a PC, then permissions
+chmod +x "$FILES"/lib/*/libcups.so.2 2>/dev/null
 for f in es_systems_xboxpc.cfg gamelist.xml config.json Fetch-Nexus.sh Launch-XboxPC.sh xboxpc-helper.py Sync-GameList.py \
          gamebox3d.py Return-To-Carousel.py xboxpc-service.sh xboxpc-theme-art.sh uninstall.sh Uninstall-From-Menu.sh \
          launchsingle/launchsingle-arm.sh launchsingle/launchsingle-launch.sh; do

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- Fixes Nexus Launcher not starting on Batocera ("libcups.so.2: cannot open shared object file"). Batocera has no printing library, which Electron needs. Xbox PC now uses a do-nothing stand-in (the same one Xbox Cloud Gaming uses) when the system doesn't have the real one, or BUA's libraries if BUA is installed.
+- Starts Nexus Launcher on the right screen: X11, or Wayland on devices that use it.
+
 ## 0.1.0
 
 First build, untested on real hardware.

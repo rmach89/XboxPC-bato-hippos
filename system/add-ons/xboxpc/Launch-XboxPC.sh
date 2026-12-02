@@ -87,8 +87,56 @@ if ! have_fuse; then
     echo "no FUSE: running the AppImage unpacked"
 fi
 
+# Batocera has no printing library (libcups), which Electron needs to start
+# even though Nexus Launcher never prints. BUA's libraries if BUA is
+# installed; otherwise a do-nothing stand-in (the same one Xbox Cloud Gaming
+# uses), only when the system doesn't have the real library.
+have_libcups() {
+    ldconfig -p 2>/dev/null | grep -q 'libcups\.so\.2 ' && return 0
+    for d in /usr/lib /usr/lib64 /lib /lib64 /usr/lib/x86_64-linux-gnu /usr/lib/aarch64-linux-gnu; do
+        [ -e "$d/libcups.so.2" ] && return 0
+    done
+    return 1
+}
+case "$(uname -m)" in
+    x86_64|amd64)  LIBARCH=x64 ;;
+    aarch64|arm64) LIBARCH=arm64 ;;
+    *)             LIBARCH="$(uname -m)" ;;
+esac
+BUA_DEP=/userdata/system/add-ons/.dep
+if [ -d "$BUA_DEP" ]; then
+    export LD_LIBRARY_PATH="$BUA_DEP${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    echo "BUA found: using its libraries from $BUA_DEP"
+elif ! have_libcups; then
+    if [ -f "$FILES/lib/$LIBARCH/libcups.so.2" ]; then
+        export LD_LIBRARY_PATH="$FILES/lib/$LIBARCH${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+        echo "No libcups on this system: using the stand-in from $FILES/lib/$LIBARCH"
+    else
+        echo "No libcups on this system and no stand-in for $LIBARCH: Nexus Launcher may not start"
+    fi
+fi
+
+# the screen: X11 on most Batocera PCs, Wayland on some devices
+if [ -z "$WAYLAND_DISPLAY" ] && [ -z "$DISPLAY" ]; then
+    for dir in "$XDG_RUNTIME_DIR" /run/user/0 /var/run /run /tmp; do
+        [ -n "$dir" ] || continue
+        for sock in "$dir"/wayland-[0-9]; do
+            if [ -S "$sock" ]; then export XDG_RUNTIME_DIR="$dir" WAYLAND_DISPLAY="$(basename "$sock")"; break 2; fi
+        done
+    done
+fi
+if [ -n "$WAYLAND_DISPLAY" ]; then
+    SCREEN_ARGS=(--ozone-platform=wayland --enable-features=UseOzonePlatform)
+    echo "Screen: Wayland ($WAYLAND_DISPLAY)"
+else
+    export DISPLAY="${DISPLAY:-:0.0}"
+    SCREEN_ARGS=(--ozone-platform=x11)
+    echo "Screen: X11 ($DISPLAY)"
+fi
+ulimit -n 819200 2>/dev/null
+
 mkdir -p "$PROFILE" && chmod 700 "$PROFILE" 2>/dev/null
-ARGS=(--no-sandbox --nexus-profile "$PROFILE")
+ARGS=(--no-sandbox "${SCREEN_ARGS[@]}" --nexus-profile "$PROFILE")
 [ -n "$GAME_ID" ] && ARGS+=(--launch-game "$GAME_ID")
 
 "$APP" "${ARGS[@]}" &

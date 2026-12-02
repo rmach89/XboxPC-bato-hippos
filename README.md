@@ -2,7 +2,7 @@
 
 Adds an **Xbox PC** system to the Batocera and HippOS carousels (under Microsoft, next to Xbox, Xbox 360 and Xbox Cloud Gaming) for the Microsoft Store and PC Game Pass games you own. The games run on your machine through [Nexus Launcher](https://github.com/domsvoboda/nexus-launcher). Nothing streams.
 
-> **Version 0.1.0: untested on real hardware.** Nexus Launcher officially supports desktop Linux, not Batocera or HippOS. Signing in is the biggest unknown (see *Known risks*). Please report what works and what doesn't.
+> **Version 0.1.1: still being tested on real hardware.** Nexus Launcher officially supports desktop Linux, not Batocera or HippOS. Signing in is the biggest unknown (see *Known risks*). Please report what works and what doesn't.
 
 ![Sample 3D game case](art/3dbox-example.png)
 
@@ -88,6 +88,7 @@ Put a 1920×1080 JPG at `/userdata/system/add-ons/xboxpc/custom/xboxpc-backgroun
 
 - **Sign-in:** Nexus Launcher stores your sign-in in a system wallet (Secret Service or KWallet), which Batocera doesn't ship. This is the step most likely to fail.
 - **Passkeys:** if passkey sign-in hangs, Nexus Launcher's fallback needs Google Chrome. Sign in with your password or the Microsoft Authenticator app instead.
+- **Printing library:** Electron needs libcups, which Batocera lacks. Xbox PC brings a do-nothing stand-in (from Xbox Cloud Gaming), used only when the system has no real one.
 - **Root:** Batocera runs everything as root, so Nexus Launcher starts with `--no-sandbox`.
 - **In-app updates:** Nexus Launcher only updates itself when its file isn't writable by others. A `/userdata` on exFAT or NTFS ignores permissions; run `bash /userdata/system/add-ons/xboxpc/Fetch-Nexus.sh` to update it instead.
 - **Games:** support varies per game. See Nexus Launcher's [compatibility list](https://github.com/domsvoboda/nexus-launcher/wiki/Compatibility).
