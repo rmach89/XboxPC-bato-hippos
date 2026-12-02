@@ -121,8 +121,8 @@ Image.open(sys.argv[1]).convert("RGB").resize((1920, 1080)).save(sys.argv[2], qu
         break
     fi
 done
-if [ -f "$BG" ]; then echo "Using your carousel background: $BG"
-else echo "No carousel background in $FILES/custom/ (xboxpc-background.jpg): themes use their default."; fi
+if [ -f "$BG" ]; then echo "Using your own carousel background: $BG"
+else BG="$FILES/xboxpc-background.jpg"; echo "Using Xbox PC's carousel background."; fi
 bash "$FILES/xboxpc-service.sh" stop >/dev/null 2>&1
 [ -f "$FILES/theme-installed.txt" ] || : > "$FILES/theme-installed.txt"
 theme_put() {   # theme_put <source> <destination>: backs up a theme's own file once

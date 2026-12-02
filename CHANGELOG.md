@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Comes with its own carousel background: a neon motherboard with the author's own controller photo. A background in the share folder (`xboxpc-background.jpg`) still replaces it.
+
 ## 0.2.0
 
 - Sign-in works on Batocera: Nexus Launcher needs a Secret Service password store, a D-Bus session bus and busctl, and Batocera has none of them. Xbox PC now starts a private session bus and its own small password store while Nexus Launcher runs, plus a busctl stand-in when the system has no busctl. A system that already has a password store keeps using its own.

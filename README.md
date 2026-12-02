@@ -4,11 +4,11 @@ Adds an **Xbox PC** system to the Batocera and HippOS carousels (under Microsoft
 
 > **Version 0.2.0: still being tested on real hardware.** Nexus Launcher officially supports desktop Linux, not Batocera or HippOS. Signing in is the biggest unknown (see *Known risks*). Please report what works and what doesn't.
 
-![Sample 3D game case](art/3dbox-example.png)
+![Xbox PC carousel background](art/xboxpc-background.jpg)
 
 ## What you get
 
-- **An Xbox PC system** in the carousel, with its logo. Your own background can go in too (see *Carousel background*).
+- **An Xbox PC system** in the carousel, with its logo and background (or your own, see *Carousel background*).
 - **Nexus Launcher** at the top of the Xbox PC list: sign in, browse the Store, install and update games.
 - **Your installed games in the list.** Each one starts straight into the game. New installs show up after you close Nexus Launcher.
 - **3D game boxes** (optional): a black case with the Xbox PC header, a green line, the game's Store cover, and the stacked logo and the game's name on the spine.
@@ -67,7 +67,7 @@ Changes apply the next time you close Nexus Launcher (the list is refreshed then
 
 ## Carousel background
 
-Copy a 1920×1080 image named `xboxpc-background.jpg` (or `.png`) to the top of the share folder (`\\BATOCERA\share`), then run the install command again. It's kept in `/userdata/system/add-ons/xboxpc/custom/` from then on. Themes with per-system backgrounds (like Carbon) will use it. Without one, themes show their default.
+Xbox PC comes with its own background (above). To use a different one, copy a 1920×1080 image named `xboxpc-background.jpg` (or `.png`) to the top of the share folder (`\\BATOCERA\share`), then run the install command again. It's kept in `/userdata/system/add-ons/xboxpc/custom/` from then on. Themes with per-system backgrounds (like Carbon) show it.
 
 ## Batocera and HippOS
 
