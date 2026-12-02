@@ -1,14 +1,13 @@
 #!/bin/bash
-# One-step installer for Xbox PC on Batocera and HippOS.
-# Run in a terminal (F1 > Applications > xterm, or SSH), from the unzipped
-# folder:
-#     bash "/userdata/XboxPC-bato-hippos-main/install.sh"
-# or on its own, which downloads the newest version from GitHub first:
-#     curl -fsSL https://raw.githubusercontent.com/rmach89/XboxPC-bato-hippos/main/install.sh -o /tmp/xboxpc-install.sh
-#     bash /tmp/xboxpc-install.sh
-# Options, set before the command:
+# Xbox PC for Batocera and HippOS: the installer. This one file is all you
+# need. Run in a terminal (F1 > Applications > xterm, or SSH):
+#     curl -fsSL https://raw.githubusercontent.com/rmach89/XboxPC-bato-hippos/main/install.sh | bash
+# It downloads the rest of Xbox PC from GitHub, then installs it. Run it
+# again to update; your settings, sign-in and games are kept.
+# Options, set before "bash":
 #   XBOXPC_SINGLE_LAUNCH=yes / no   answer the Launch Single Game question
 #   XBOXPC_APPIMAGE=<file>          use a Nexus Launcher AppImage you already have
+#   XBOXPC_BRANCH=<branch>          install from another branch (default main)
 if [ -n "${BASH_SOURCE[0]:-}" ] && [ -f "${BASH_SOURCE[0]}" ]; then
     ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 else

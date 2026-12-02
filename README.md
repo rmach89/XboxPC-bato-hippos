@@ -32,20 +32,16 @@ Nexus Launcher handles the Microsoft side: sign-in, licenses, downloads, the Nex
 
 ## Install
 
-1. Download this repository (Code > Download ZIP) and unzip it into the share folder (`\\BATOCERA\share`, which is `/userdata`).
-2. Open a terminal (F1 > Applications > xterm, or SSH as `root` / `linux`) and run:
-   ```sh
-   bash /userdata/XboxPC-bato-hippos-main/install.sh
-   ```
-   Or without downloading the zip first:
-   ```sh
-   curl -fsSL https://raw.githubusercontent.com/rmach89/XboxPC-bato-hippos/main/install.sh -o /tmp/xboxpc-install.sh
-   bash /tmp/xboxpc-install.sh
-   ```
-3. Answer the Launch Single Game question (Batocera), then restart EmulationStation.
-4. Open **Nexus Launcher** from the Xbox PC list, sign in, and install the **Nexus Runtime** from its Settings before playing.
+Open a terminal (F1 > Applications > xterm, or SSH as `root` / `linux`) and run:
+```sh
+curl -fsSL https://raw.githubusercontent.com/rmach89/XboxPC-bato-hippos/main/install.sh | bash
+```
+That's all. The script downloads the rest of Xbox PC from this repository, installs it, and downloads the latest Nexus Launcher AppImage from its GitHub releases, checked against the release's SHA-512 checksum. On Batocera it asks one question (Launch Single Game). Then:
 
-The installer downloads the latest Nexus Launcher AppImage from its GitHub releases and checks it against the release's SHA-512 checksum. If there's no internet during the install, it's downloaded the first time you open Xbox PC.
+1. Restart EmulationStation (Main Menu > Quit > Restart EmulationStation).
+2. Open **Nexus Launcher** from the Xbox PC list, sign in, and install the **Nexus Runtime** from its Settings before playing.
+
+**Updating:** run the same command again. Your settings, sign-in and games are kept.
 
 Options, set before the command:
 
@@ -54,7 +50,6 @@ Options, set before the command:
 | `XBOXPC_SINGLE_LAUNCH=yes` / `no` | Answers the Launch Single Game question |
 | `XBOXPC_APPIMAGE=/path/to/Nexus-Launcher.AppImage` | Uses an AppImage you already have |
 
-Running the installer again updates Xbox PC and keeps your settings, sign-in and games.
 
 ## Settings
 
@@ -72,7 +67,7 @@ Changes apply the next time you close Nexus Launcher (the list is refreshed then
 
 ## Carousel background
 
-Put a 1920×1080 JPG at `/userdata/system/add-ons/xboxpc/custom/xboxpc-background.jpg`, then run the installer again. Themes with per-system backgrounds (like Carbon) will use it. Without one, themes show their default.
+Put a 1920×1080 JPG at `/userdata/system/add-ons/xboxpc/custom/xboxpc-background.jpg`, then run the install command again. Themes with per-system backgrounds (like Carbon) will use it. Without one, themes show their default.
 
 ## Batocera and HippOS
 
@@ -114,7 +109,8 @@ Your sign-in, settings and Nexus Launcher stay in `/userdata/system/add-ons/xbox
 ## Files
 
 ```
-install.sh, uninstall.sh            one-step install and removal
+install.sh                          the installer: downloads everything else
+uninstall.sh                        removal
 system/add-ons/xboxpc/              what gets installed
   Install-XboxPC.sh                 sets up the system, art, shortcuts, service
   Fetch-Nexus.sh                    downloads and checks the Nexus Launcher AppImage
