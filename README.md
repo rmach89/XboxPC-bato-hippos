@@ -4,8 +4,6 @@ Adds an **Xbox PC** system to the Batocera and HippOS carousels for the Microsof
 
 > **Status: planning and testing.** The add-on isn't built yet. Right now this repo holds the design, the art, and a test script that checks whether Nexus Launcher runs and signs in on your machine.
 
-![Xbox PC background](art/xboxpc-background.jpg)
-
 ## Testing Nexus Launcher first
 
 Nexus Launcher officially supports desktop Linux (SteamOS, Fedora, Arch, Ubuntu 24.04+), not Batocera or HippOS. Before anything else is built, it has to run and sign in there.
@@ -56,7 +54,6 @@ Stream and picture settings, the intro video, vibration strength, and the sign-i
 |---|---|
 | `art/xboxpc-logo.png` | Carousel logo, 3D box header |
 | `art/xboxpc-logo-stacked.png` | 3D box spine |
-| `art/xboxpc-background.jpg` | Carousel background (1920×1080) |
 | `art/3dbox-example.png` | Sample 3D case, with a made-up stand-in cover |
 
 ## What you'll need
