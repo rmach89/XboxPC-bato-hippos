@@ -2,7 +2,7 @@
 
 Adds an **Xbox PC** system to the Batocera and HippOS carousels (under Microsoft, next to Xbox, Xbox 360 and Xbox Cloud Gaming) for the Microsoft Store and PC Game Pass games you own. The games run on your machine through [Nexus Launcher](https://github.com/domsvoboda/nexus-launcher). Nothing streams.
 
-> **Version 0.1.1: still being tested on real hardware.** Nexus Launcher officially supports desktop Linux, not Batocera or HippOS. Signing in is the biggest unknown (see *Known risks*). Please report what works and what doesn't.
+> **Version 0.2.0: still being tested on real hardware.** Nexus Launcher officially supports desktop Linux, not Batocera or HippOS. Signing in is the biggest unknown (see *Known risks*). Please report what works and what doesn't.
 
 ![Sample 3D game case](art/3dbox-example.png)
 
@@ -81,7 +81,7 @@ Put a 1920×1080 JPG at `/userdata/system/add-ons/xboxpc/custom/xboxpc-backgroun
 
 ## Known risks
 
-- **Sign-in:** Nexus Launcher stores your sign-in in a system wallet (Secret Service or KWallet), which Batocera doesn't ship. This is the step most likely to fail.
+- **Sign-in storage:** Nexus Launcher saves your sign-in in a Secret Service password store, which Batocera doesn't ship. Xbox PC brings its own (with a private D-Bus session bus and a busctl stand-in) and saves to `/userdata/system/add-ons/xboxpc/keyring/secrets.json`. That file is readable only by its owner, but there's no wallet password (Batocera has no login to unlock one with), so anyone who can read your Batocera's files could copy it. Delete it to forget your sign-in. Systems with their own password store keep using it.
 - **Passkeys:** if passkey sign-in hangs, Nexus Launcher's fallback needs Google Chrome. Sign in with your password or the Microsoft Authenticator app instead.
 - **Printing library:** Electron needs libcups, which Batocera lacks. Xbox PC brings a do-nothing stand-in (from Xbox Cloud Gaming), used only when the system has no real one.
 - **Root:** Batocera runs everything as root, so Nexus Launcher starts with `--no-sandbox`.
@@ -118,6 +118,7 @@ system/add-ons/xboxpc/              what gets installed
   xboxpc-helper.py                  controller combos
   Sync-GameList.py                  installed games -> Batocera's list
   gamebox3d.py                      3D game cases
+  xboxpc-keyring.py, bin/busctl     password store and busctl stand-in for sign-in
   Return-To-Carousel.py, launchsingle/   from Xbox Cloud Gaming for Batocera
 tools/batocera-nexus-setup.sh       the original test script (Ports entry only)
 art/                                logos and the sample case
@@ -126,5 +127,6 @@ art/                                logos and the sample case
 ## Credits
 
 - [Nexus Launcher](https://github.com/domsvoboda/nexus-launcher) by domsvoboda (MIT), built on [Xodus](https://github.com/xodus-gaming/xodus).
+- [jeepney](https://gitlab.com/takluyver/jeepney) by Thomas Kluyver (MIT), bundled in `lib/python/jeepney` for the password store.
 - Return to carousel and Launch Single Game from [Xbox Cloud Gaming for Batocera](https://github.com/rmach89/xcloud-batocera-hippos).
 - Not affiliated with Microsoft or Xbox. Xbox is a trademark of Microsoft. A valid game license is required.

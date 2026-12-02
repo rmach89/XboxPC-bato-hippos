@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""A stand-in for systemd's busctl, just enough for Nexus Launcher's keyring
+check on Batocera (which has no systemd). Only "call" is supported:
+
+  busctl [--user] [--json=short|pretty] [--timeout=2s] [other options]
+         call SERVICE PATH INTERFACE METHOD [SIGNATURE [ARGUMENT...]]
+
+Arguments: basic types (s o g b y n q i u x t d) and "as". The reply is
+printed the way busctl --json prints it: {"type":"<signature>","data":[...]}
+with variants as {"type":"<signature>","data":<value>}.
+Used only when the system has no busctl of its own (Launch-XboxPC.sh puts
+this folder on PATH only then).
+"""
+import json
+import os
+import sys
+
+FILES = os.environ.get("XBOXPC_HOME", "/userdata/system/add-ons/xboxpc")
+sys.path.insert(0, os.path.join(FILES, "lib", "python"))
+from jeepney import DBusAddress, HeaderFields, MessageType, new_method_call  # noqa: E402
+from jeepney.io.blocking import open_dbus_connection  # noqa: E402
+
+
+def fail(msg, code=1):
+    print(msg, file=sys.stderr)
+    sys.exit(code)
+
+
+def parse_value(t, args):
+    a = args.pop(0)
+    if t in "sog":
+        return a
+    if t == "b":
+        if a.lower() in ("true", "yes", "1", "on"):
+            return True
+        if a.lower() in ("false", "no", "0", "off"):
+            return False
+        fail(f"Failed to parse bool: {a}")
+    if t in "ynqiuxt":
+        return int(a, 0)
+    if t == "d":
+        return float(a)
+    fail(f"Unsupported argument type: {t}")
+
+
+def split_signature(sig):
+    out, i = [], 0
+    while i < len(sig):
+        if sig[i] == "a" and i + 1 < len(sig) and sig[i + 1] in "sogbynqiuxtd":
+            out.append(sig[i:i + 2])
+            i += 2
+        else:
+            out.append(sig[i])
+            i += 1
+    return out
+
+
+def to_json(value, sig):
+    if sig == "v":
+        inner_sig, inner = value
+        return {"type": inner_sig, "data": to_json(inner, inner_sig)}
+    if sig.startswith("a{"):
+        ksig, vsig = sig[2], sig[3:-1]
+        return {str(k): to_json(v, vsig) for k, v in value.items()}
+    if sig == "ay":
+        return list(value)
+    if sig.startswith("a"):
+        return [to_json(v, sig[1:]) for v in value]
+    if sig.startswith("("):
+        parts = split_complete(sig[1:-1])
+        return [to_json(v, s) for v, s in zip(value, parts)]
+    return value
+
+
+def split_complete(sig):
+    """Split a signature into complete types (handles nesting)."""
+    out, i = [], 0
+    while i < len(sig):
+        j = i
+        while sig[j] == "a":
+            j += 1
+        if sig[j] in "({":
+            close = ")" if sig[j] == "(" else "}"
+            depth = 0
+            k = j
+            while True:
+                if sig[k] in "({":
+                    depth += 1
+                elif sig[k] in ")}":
+                    depth -= 1
+                    if depth == 0 and sig[k] == close:
+                        break
+                k += 1
+            j = k
+        out.append(sig[i:j + 1])
+        i = j + 1
+    return out
+
+
+def main():
+    argv = sys.argv[1:]
+    timeout = 25.0
+    pretty = False
+    rest = []
+    for a in argv:
+        if a.startswith("--timeout="):
+            v = a.split("=", 1)[1].rstrip("s")
+            try:
+                timeout = float(v)
+            except ValueError:
+                pass
+        elif a.startswith("--json="):
+            pretty = a.endswith("pretty")
+        elif a in ("-j",):
+            pass
+        elif a.startswith("-"):
+            continue
+        else:
+            rest.append(a)
+    if not rest or rest[0] != "call" or len(rest) < 5:
+        fail("This busctl stand-in only supports: busctl call SERVICE PATH INTERFACE METHOD [SIGNATURE [ARGUMENT...]]")
+    _, service, path, iface, method, *more = rest
+    sig, body = "", ()
+    if more:
+        sig = more.pop(0)
+        values = []
+        for t in split_signature(sig):
+            if t.startswith("a"):
+                n = int(more.pop(0))
+                values.append([parse_value(t[1], more) for _ in range(n)])
+            else:
+                values.append(parse_value(t, more))
+        body = tuple(values)
+    if not os.environ.get("DBUS_SESSION_BUS_ADDRESS"):
+        fail("Failed to connect to user scope bus: no DBUS_SESSION_BUS_ADDRESS")
+    try:
+        conn = open_dbus_connection(bus="SESSION")
+    except Exception as e:
+        fail(f"Failed to connect to user scope bus: {e}")
+    msg = new_method_call(DBusAddress(path, bus_name=service, interface=iface), method, sig, body)
+    try:
+        reply = conn.send_and_get_reply(msg, timeout=timeout)
+    except TimeoutError:
+        fail("Call failed: Connection timed out")
+    except Exception as e:
+        fail(f"Call failed: {e}")
+    finally:
+        try:
+            conn.close()
+        except Exception:
+            pass
+    if reply.header.message_type == MessageType.error:
+        name = reply.header.fields.get(HeaderFields.error_name, "")
+        text = reply.body[0] if reply.body else name
+        fail(f"Call failed: {text}")
+    rsig = reply.header.fields.get(HeaderFields.signature, "")
+    parts = split_complete(rsig) if rsig else []
+    out = {"type": rsig, "data": [to_json(v, s) for v, s in zip(reply.body, parts)]}
+    print(json.dumps(out, indent=2 if pretty else None, separators=None if pretty else (",", ":")))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

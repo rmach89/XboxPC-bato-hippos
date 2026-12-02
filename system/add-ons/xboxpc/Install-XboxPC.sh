@@ -36,7 +36,8 @@ missing=""
 for f in VERSION config.json es_systems_xboxpc.cfg gamelist.xml xboxpc.png xboxpc-stacked.png xboxpc-icon.png \
          xboxpc-uninstall-icon.png Fetch-Nexus.sh Launch-XboxPC.sh xboxpc-helper.py Sync-GameList.py gamebox3d.py \
          Return-To-Carousel.py xboxpc-service.sh xboxpc-theme-art.sh uninstall.sh Uninstall-From-Menu.sh \
-         launchsingle/launchsingle-arm.sh launchsingle/launchsingle-launch.sh; do
+         launchsingle/launchsingle-arm.sh launchsingle/launchsingle-launch.sh xboxpc-keyring.py bin/busctl \
+         dbus-session.conf lib/python/jeepney/__init__.py; do
     [ -s "$FILES/$f" ] || missing="$missing $f"
 done
 if [ -n "$missing" ]; then
@@ -47,12 +48,12 @@ mkdir -p "$ES" "$ROMS/images" "$FILES/custom" || { echo "Install failed: could n
 
 # Windows line endings from copying on a PC, then permissions
 chmod +x "$FILES"/lib/*/libcups.so.2 2>/dev/null
-for f in es_systems_xboxpc.cfg gamelist.xml config.json Fetch-Nexus.sh Launch-XboxPC.sh xboxpc-helper.py Sync-GameList.py \
+for f in xboxpc-keyring.py bin/busctl dbus-session.conf es_systems_xboxpc.cfg gamelist.xml config.json Fetch-Nexus.sh Launch-XboxPC.sh xboxpc-helper.py Sync-GameList.py \
          gamebox3d.py Return-To-Carousel.py xboxpc-service.sh xboxpc-theme-art.sh uninstall.sh Uninstall-From-Menu.sh \
          launchsingle/launchsingle-arm.sh launchsingle/launchsingle-launch.sh; do
     tr -d '\r' < "$FILES/$f" > "$FILES/$f.tmp" && mv "$FILES/$f.tmp" "$FILES/$f"
 done
-chmod +x "$FILES"/*.sh "$FILES"/*.py
+chmod +x "$FILES"/*.sh "$FILES"/*.py "$FILES/bin/busctl"
 
 # --- Launch Single Game (optional; install.sh asks: XBOXPC_SINGLE_LAUNCH=yes/no) ---
 SINGLE="${XBOXPC_SINGLE_LAUNCH:-no}"

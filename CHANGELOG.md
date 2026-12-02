@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- Sign-in works on Batocera: Nexus Launcher needs a Secret Service password store, a D-Bus session bus and busctl, and Batocera has none of them. Xbox PC now starts a private session bus and its own small password store while Nexus Launcher runs, plus a busctl stand-in when the system has no busctl. A system that already has a password store keeps using its own.
+- Your sign-in is saved in `keyring/secrets.json` (readable only by its owner; no wallet password, since Batocera has no login). Uninstalling keeps it; `--all` removes it.
+- Bundles jeepney (MIT), a pure-Python D-Bus library, for the password store.
+
 ## 0.1.1
 
 - Fixes Nexus Launcher not starting on Batocera ("libcups.so.2: cannot open shared object file"). Batocera has no printing library, which Electron needs. Xbox PC now uses a do-nothing stand-in (the same one Xbox Cloud Gaming uses) when the system doesn't have the real one, or BUA's libraries if BUA is installed.

@@ -135,6 +135,51 @@ else
 fi
 ulimit -n 819200 2>/dev/null
 
+# Nexus Launcher saves your sign-in in a Secret Service password store,
+# found over a D-Bus session bus and checked with busctl. Batocera has none
+# of those, so Xbox PC brings its own: a private session bus, its password
+# store (xboxpc-keyring.py, saving to keyring/secrets.json) and, if the
+# system has no busctl, a stand-in for it. A desktop that already has a
+# password store (HippOS, for one) keeps using its own.
+export PATH
+command -v busctl >/dev/null 2>&1 || PATH="$FILES/bin:$PATH"
+BUSCTL=(busctl --user --json=short --auto-start=no --timeout=2s call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus)
+system_store() {
+    [ -n "$DBUS_SESSION_BUS_ADDRESS" ] || return 1
+    "${BUSCTL[@]}" NameHasOwner s org.freedesktop.secrets 2>/dev/null | grep -q true && return 0
+    "${BUSCTL[@]}" ListActivatableNames 2>/dev/null | grep -q '"org.freedesktop.secrets"'
+}
+BUS_PID=""; KEYRING_PID=""
+if system_store; then
+    echo "Password store: the system's own (on $DBUS_SESSION_BUS_ADDRESS)"
+else
+    out="$(dbus-daemon --config-file="$FILES/dbus-session.conf" --fork --print-address=1 --print-pid=1 2>&1)"
+    addr="$(printf '%s\n' "$out" | sed -n 1p)"; BUS_PID="$(printf '%s\n' "$out" | sed -n 2p)"
+    if [ -n "$addr" ] && [ -n "$BUS_PID" ] && printf '%s' "$BUS_PID" | grep -qE '^[0-9]+$'; then
+        export DBUS_SESSION_BUS_ADDRESS="$addr"
+        XBOXPC_HOME="$FILES" python3 "$FILES/xboxpc-keyring.py" &
+        KEYRING_PID=$!
+        for _ in $(seq 1 25); do
+            "${BUSCTL[@]}" NameHasOwner s org.freedesktop.secrets 2>/dev/null | grep -q true && break
+            sleep 0.2
+        done
+        if "${BUSCTL[@]}" NameHasOwner s org.freedesktop.secrets 2>/dev/null | grep -q true; then
+            echo "Password store: Xbox PC's own ($FILES/keyring), on a private session bus"
+        else
+            echo "Password store: Xbox PC's didn't start; see xboxpc-keyring.log. Sign-in can't be saved."
+        fi
+    else
+        echo "Couldn't start a D-Bus session bus ($out). Sign-in can't be saved."
+        BUS_PID=""
+    fi
+fi
+stop_store() {
+    [ -n "$KEYRING_PID" ] && kill "$KEYRING_PID" 2>/dev/null
+    [ -n "$BUS_PID" ] && kill "$BUS_PID" 2>/dev/null
+    KEYRING_PID=""; BUS_PID=""
+}
+trap stop_store EXIT
+
 mkdir -p "$PROFILE" && chmod 700 "$PROFILE" 2>/dev/null
 ARGS=(--no-sandbox "${SCREEN_ARGS[@]}" --nexus-profile "$PROFILE")
 [ -n "$GAME_ID" ] && ARGS+=(--launch-game "$GAME_ID")
@@ -149,6 +194,7 @@ HELPER_PID=$!
 wait "$NEXUS_PID"
 echo "$(date): Nexus Launcher exited with code $?"
 kill "$HELPER_PID" 2>/dev/null
+stop_store
 [ -n "$HOTKEYS" ] && hippos-hotkeys --default-context >/dev/null 2>&1
 
 # games installed or removed in Nexus Launcher: bring Batocera's list up to date
