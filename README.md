@@ -67,7 +67,7 @@ Changes apply the next time you close Nexus Launcher (the list is refreshed then
 
 ## Carousel background
 
-Put a 1920×1080 JPG at `/userdata/system/add-ons/xboxpc/custom/xboxpc-background.jpg`, then run the install command again. Themes with per-system backgrounds (like Carbon) will use it. Without one, themes show their default.
+Copy a 1920×1080 image named `xboxpc-background.jpg` (or `.png`) to the top of the share folder (`\\BATOCERA\share`), then run the install command again. It's kept in `/userdata/system/add-ons/xboxpc/custom/` from then on. Themes with per-system backgrounds (like Carbon) will use it. Without one, themes show their default.
 
 ## Batocera and HippOS
 

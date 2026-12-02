@@ -110,6 +110,17 @@ cp -f "$FILES/xboxpc-icon.png" "$ROMS/images/nexus-launcher.png"
 
 # --- carousel art in themes (logo; background only if you put one in custom/) ---
 BG="$FILES/custom/xboxpc-background.jpg"
+# a background dropped in the top of the share folder is picked up too
+for drop in /userdata/xboxpc-background.jpg /userdata/xboxpc-background.png; do
+    if [ -f "$drop" ]; then
+        python3 -I -c 'import sys
+from PIL import Image
+Image.open(sys.argv[1]).convert("RGB").resize((1920, 1080)).save(sys.argv[2], quality=92)' "$drop" "$BG" 2>/dev/null \
+            || cp -f "$drop" "$BG"
+        echo "Picked up your carousel background from $drop."
+        break
+    fi
+done
 if [ -f "$BG" ]; then echo "Using your carousel background: $BG"
 else echo "No carousel background in $FILES/custom/ (xboxpc-background.jpg): themes use their default."; fi
 bash "$FILES/xboxpc-service.sh" stop >/dev/null 2>&1
