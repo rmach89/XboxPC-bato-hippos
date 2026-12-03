@@ -8,7 +8,7 @@
   or press F8 on a keyboard:
       adds or removes the game you're playing in Batocera's Xbox PC list
       ("picked" list: adds/removes; "all" list: hides/shows it again).
-      Only for a game started from Batocera's list (its ID is known).
+      Works for a game started from Batocera's list or from Nexus Launcher.
 
 It only listens (the controller still goes to Nexus Launcher and the
 game). It needs python-evdev, which Batocera ships for evmapy; without it,
@@ -119,9 +119,43 @@ def close_everything(nexus_pid, quiet=False):
 
 # --- adding / removing the current game ----------------------------------
 
+def running_game():
+    """The installed game running right now, started from Nexus Launcher
+    itself: a process whose folder, command line or Windows path (Z:\\...)
+    is inside a game's install folder from Nexus Launcher's library."""
+    try:
+        with open(os.path.join(FILES, "profile", "launcher-state.json"), encoding="utf-8") as f:
+            games = [g for g in json.load(f).get("games", []) if isinstance(g, dict)
+                     and g.get("installState") == "ready" and isinstance(g.get("path"), str) and g.get("id")]
+    except Exception:
+        return ""
+    folders = []
+    for g in games:
+        p = os.path.realpath(g["path"]).rstrip("/")
+        if len(p) > 1:
+            folders.append((p, "Z:" + p.replace("/", "\\"), g["id"]))
+    folders.sort(key=lambda f: -len(f[0]))
+    for name in os.listdir("/proc"):
+        if not name.isdigit():
+            continue
+        try:
+            cwd = os.readlink(f"/proc/{name}/cwd")
+        except OSError:
+            cwd = ""
+        cmd = cmdline(name)
+        for unix, win, gid in folders:
+            if cwd == unix or cwd.startswith(unix + "/") or unix + "/" in cmd or win.lower() in cmd.lower():
+                return gid
+    return ""
+
+
 def toggle_game(game_id):
     if not game_id:
-        log("add/remove combo: no game from Batocera's list is running, nothing to do")
+        game_id = running_game()
+        if game_id:
+            log(f"add/remove combo: found the running game {game_id}")
+    if not game_id:
+        log("add/remove combo: no installed game is running (start the game first, then press it)")
         return
     try:
         out = subprocess.run([sys.executable, os.path.join(FILES, "Sync-GameList.py"), "toggle", game_id],

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3
+
+- F8 and LB + RB + LT + RT now work for a game started from inside Nexus Launcher, not only one started from Batocera's list (the running game is found from its install folder).
+
 ## 0.2.2
 
 - Guide + Menu (Batocera's hotkey + Start) now also closes Nexus Launcher and the game, next to View + Menu.
