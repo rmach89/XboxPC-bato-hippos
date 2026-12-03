@@ -37,7 +37,8 @@ art() {
             done
             for dir in "$theme/art/background" "$theme/art/background/br" "$theme/art/background/jp" "$theme/art/background/us"; do
                 [ -d "$dir" ] || continue
-                put "$FILES/custom/xboxpc-background.jpg" "$dir/xboxpc.jpg"
+                bg="$FILES/custom/xboxpc-background.jpg"; [ -f "$bg" ] || bg="$FILES/xboxpc-background.jpg"
+                put "$bg" "$dir/xboxpc.jpg"
             done
         fi
         # other themes: beside the theme's PNG logo for SNES

@@ -139,7 +139,7 @@ Image.open(sys.argv[1]).convert("RGB").resize((1920, 1080)).save(sys.argv[2], qu
 done
 if [ -f "$BG" ]; then echo "Using your own carousel background: $BG"
 else BG="$FILES/xboxpc-background.jpg"; echo "Using Xbox PC's carousel background."; fi
-bash "$FILES/xboxpc-service.sh" stop >/dev/null 2>&1
+[ "$OS" = batocera ] && bash "$FILES/xboxpc-service.sh" stop >/dev/null 2>&1   # never touches HippOS's system area
 [ -f "$FILES/theme-installed.txt" ] || : > "$FILES/theme-installed.txt"
 theme_put() {   # theme_put <source> <destination>: backs up a theme's own file once
     local src="$1" dest="$2"
@@ -189,6 +189,11 @@ for theme in "${THEME_DIRS[@]}"; do
 done
 echo "Put the Xbox PC logo (and background, where the theme has them) into $count theme(s)."
 if [ "$OS" = hippos ]; then
+    # HippOS's built-in themes are in its system area, which belongs to HippOS
+    # and is replaced by its updates: nothing is put there. Themes in
+    # /userdata/themes got the art above; ones added later get it when
+    # EmulationStation starts.
+    echo "HippOS: nothing is changed in HippOS's system area; its built-in themes show the system's name or their own art."
     mkdir -p "$ES/scripts/start" && cp -f "$FILES/xboxpc-theme-art.sh" "$ES/scripts/start/xboxpc-theme-art.sh" \
         && chmod +x "$ES/scripts/start/xboxpc-theme-art.sh"
 else
@@ -199,10 +204,12 @@ fi
 # a sign-in from the test script (Nexus Launcher's default folder) is
 # carried over to Xbox PC's own profile, once
 PROFILE="$FILES/profile"
-OLD="${HOME:-/userdata/system}/.config/xodus-nexus"
-if [ ! -d "$PROFILE" ] && [ -f "$OLD/launcher-state.json" ]; then
-    cp -a "$OLD" "$PROFILE" && echo "Carried over Nexus Launcher's library and settings from $OLD."
-fi
+# (HOME is /userdata/system on Batocera and /userdata on HippOS)
+for OLD in /userdata/system/.config/xodus-nexus /userdata/.config/xodus-nexus; do
+    if [ ! -d "$PROFILE" ] && [ -f "$OLD/launcher-state.json" ]; then
+        cp -a "$OLD" "$PROFILE" && echo "Carried over Nexus Launcher's library and settings from $OLD."
+    fi
+done
 mkdir -p "$PROFILE" && chmod 700 "$PROFILE"
 bash "$FILES/Fetch-Nexus.sh" || echo "Note: Nexus Launcher isn't downloaded yet; it will be the first time you open Xbox PC."
 # test-script leftovers in Ports
@@ -287,7 +294,15 @@ if [ "$OS" = hippos ] && [ "$(id -u)" = 0 ]; then
                  /userdata/themes/*/art/logos/xboxpc* /userdata/themes/*/art/background/xboxpc*; do
             [ -e "$p" ] && chown -R "$OWNER" "$p" 2>/dev/null
         done
-        echo "HippOS: Xbox PC's files belong to the HippOS user ($OWNER)."
+        # folders made along the way for them, if they came out as root's
+        for d in /userdata/system/add-ons "$LOGDIR" "$ES" "$ES/scripts" "$ES/scripts/start" "$LS_DIR/game-selected" \
+                 "$LS_DIR/system-selected" /userdata/system/.local /userdata/system/.local/share "$APPS" \
+                 /userdata/.local /userdata/.local/share "$DESK_APPS"; do
+            [ -d "$d" ] && [ "$(stat -c %u "$d" 2>/dev/null)" = 0 ] && chown "$OWNER" "$d" 2>/dev/null
+        done
+        echo "HippOS: Xbox PC's files belong to the HippOS user ($OWNER), who runs EmulationStation."
+    else
+        echo "HippOS: couldn't tell which user runs EmulationStation; the files stay root's."
     fi
 fi
 

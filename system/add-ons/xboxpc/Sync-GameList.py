@@ -169,13 +169,22 @@ MARKET_SYSTEM = {"US": "ESRB", "CA": "ESRB", "MX": "ESRB", "BR": "ESRB", "DE": "
 
 def language():
     """Batocera's language (system.language=en_US) as a Store language and market."""
-    code = "en_US"
-    try:
-        for line in open("/userdata/system/batocera.conf", encoding="utf-8", errors="replace"):
-            if line.startswith("system.language="):
-                code = line.split("=", 1)[1].strip() or code
-    except OSError:
-        pass
+    # HippOS keeps it in hippos.conf (the same kind of file), Batocera in
+    # batocera.conf; then the environment's locale
+    confs = ["/userdata/system/batocera.conf"]
+    if os.path.exists(os.environ.get("XBOXPC_HIPPOS_VERSION", "/usr/share/hippos/version")):
+        confs.insert(0, "/userdata/system/hippos.conf")
+    code = ""
+    for conf in confs:
+        try:
+            m = re.search(r"^[ \t]*system\.language[ \t]*=[ \t]*([A-Za-z_.@-]+)",
+                          open(conf, encoding="utf-8", errors="replace").read(), re.M)
+            if m:
+                code = m.group(1)
+                break
+        except OSError:
+            pass
+    code = code or os.environ.get("LANGUAGE") or os.environ.get("LC_ALL") or os.environ.get("LANG") or "en_US"
     m = re.match(r"^([a-z]{2})[_-]([A-Za-z]{2})", code)
     return (f"{m.group(1)}-{m.group(2).lower()}", m.group(2).upper()) if m else ("en-us", "US")
 

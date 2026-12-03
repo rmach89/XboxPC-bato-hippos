@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.5
+
+HippOS, matched to how Xbox Cloud Gaming handles it:
+- Nothing is changed in HippOS's system area, not even to remove old links: its built-in themes show the system's name or their own art; themes in /userdata/themes get the logo and background, and ones added later get them when EmulationStation starts (now with the bundled background too).
+- Installed with sudo, the folders made along the way (add-ons, logs, EmulationStation scripts, the desktop's applications folder) also go to the HippOS user, not only Xbox PC's own files.
+- Game details follow HippOS's language (hippos.conf), then the system locale.
+- A Nexus Launcher sign-in from before is carried over from HippOS's home (/userdata) as well as Batocera's.
+
 ## 0.3.4
 
 - Keyboard keys now work when Batocera runs in a container or through a remote/browser screen, where nothing reaches /dev/input: F8 and a new **hold Esc for 2 seconds** (closes the game and Nexus Launcher) are read through the X11 display, like Xbox Cloud Gaming's keys. A short Esc still reaches the game.
