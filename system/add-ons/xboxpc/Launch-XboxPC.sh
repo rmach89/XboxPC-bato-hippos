@@ -171,10 +171,15 @@ ulimit -n 819200 2>/dev/null
 export PATH
 command -v busctl >/dev/null 2>&1 || PATH="$FILES/bin:$PATH"
 BUSCTL=(busctl --user --json=short --auto-start=no --timeout=2s call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus)
-system_store() {
-    [ -n "$DBUS_SESSION_BUS_ADDRESS" ] || return 1
+secrets_taken() {   # something owns, or can be started as, the password store
     "${BUSCTL[@]}" NameHasOwner s org.freedesktop.secrets 2>/dev/null | grep -q true && return 0
     "${BUSCTL[@]}" ListActivatableNames 2>/dev/null | grep -q '"org.freedesktop.secrets"'
+}
+system_store() {    # ...and it's a usable one: it has a default wallet
+    [ -n "$DBUS_SESSION_BUS_ADDRESS" ] || return 1
+    secrets_taken || return 1
+    busctl --user --json=short --timeout=8s call org.freedesktop.secrets /org/freedesktop/secrets \
+        org.freedesktop.Secret.Service ReadAlias s default 2>/dev/null | grep -q '"data":\["/org/'
 }
 BUS_PID=""; KEYRING_PID=""
 if system_store; then
@@ -182,9 +187,12 @@ if system_store; then
 else
     # a desktop's own session bus (HippOS has one) is kept, with the store
     # added to it; only without one does Xbox PC start a private bus (Batocera)
-    if [ -n "$DBUS_SESSION_BUS_ADDRESS" ] && "${BUSCTL[@]}" GetId 2>/dev/null | grep -q '"type":"s"'; then
+    # (not when an unusable store already holds the name there, like a
+    # keyring that's installed but has no wallet set up)
+    if [ -n "$DBUS_SESSION_BUS_ADDRESS" ] && "${BUSCTL[@]}" GetId 2>/dev/null | grep -q '"type":"s"' && ! secrets_taken; then
         addr="$DBUS_SESSION_BUS_ADDRESS"; BUS_PID=""; BUS_KIND="the desktop's session bus"
     else
+        [ -n "$DBUS_SESSION_BUS_ADDRESS" ] && secrets_taken && echo "The desktop's password store has no wallet set up: using Xbox PC's own instead"
         out="$(dbus-daemon --config-file="$FILES/dbus-session.conf" --fork --print-address=1 --print-pid=1 2>&1)"
         addr="$(printf '%s\n' "$out" | sed -n 1p)"; BUS_PID="$(printf '%s\n' "$out" | sed -n 2p)"
         printf '%s' "$BUS_PID" | grep -qE '^[0-9]+$' || BUS_PID=""
@@ -199,7 +207,8 @@ else
             "${BUSCTL[@]}" NameHasOwner s org.freedesktop.secrets 2>/dev/null | grep -q true && break
             sleep 0.2
         done
-        if "${BUSCTL[@]}" NameHasOwner s org.freedesktop.secrets 2>/dev/null | grep -q true; then
+        if busctl --user --json=short --timeout=2s call org.freedesktop.secrets /org/freedesktop/secrets \
+               org.freedesktop.Secret.Service ReadAlias s default 2>/dev/null | grep -q '/collection/login'; then
             echo "Password store: Xbox PC's own ($FILES/keyring), on $BUS_KIND"
         else
             echo "Password store: Xbox PC's didn't start; see xboxpc-keyring.log. Sign-in can't be saved."

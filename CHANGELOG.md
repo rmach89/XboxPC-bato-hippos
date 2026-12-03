@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.7
+
+- Fixes "The keyring is running, but has no default wallet" on HippOS: a system password store now only counts when it has a default wallet. One that's installed but never set up is skipped, and Xbox PC's own store runs on a private bus instead (the empty one holds the name on the desktop's bus).
+
 ## 0.3.6
 
 - HippOS has no password store either: Xbox PC's own now runs on the desktop's existing session bus there, so Nexus Launcher stays on the desktop's bus. A private bus is only started when there's none (Batocera). The desktop's bus is never stopped; only the store is.
