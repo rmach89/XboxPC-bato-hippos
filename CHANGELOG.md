@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.4
+
+- Keyboard keys now work when Batocera runs in a container or through a remote/browser screen, where nothing reaches /dev/input: F8 and a new **hold Esc for 2 seconds** (closes the game and Nexus Launcher) are read through the X11 display, like Xbox Cloud Gaming's keys. A short Esc still reaches the game.
+- On a Wayland screen with Xwayland, Nexus Launcher runs on Xwayland so those keys work while its window has focus.
+
 ## 0.3.3
 
 - Fixes games failing to start on a Wayland screen ("No displays available", Vulkan finding no devices): Wine/Proton draws through X11, so Xbox PC now passes on the Xwayland display, or turns on Proton's Wayland driver (PROTON_ENABLE_WAYLAND=1) when there's no Xwayland.

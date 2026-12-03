@@ -17,6 +17,7 @@ Adds an **Xbox PC** system to the Batocera and HippOS carousels (under Microsoft
   | Combo | Does |
   |---|---|
   | Hold **View + Menu** or **Guide + Menu** for 2 s (Share/Create + Options, Select + Start) | Closes the game and Nexus Launcher |
+  | Hold **Esc** on a keyboard for 2 s | The same (a short Esc still goes to the game) |
   | Hold **LB + RB + LT + RT** for 1 s (L1 + R1 + L2 + R2), or **F8** | Adds or removes the game you're playing in the list |
 - **Launch Single Game** (optional, Batocera): picking Xbox PC opens Nexus Launcher straight away while it's the only entry, and closing it goes back to the carousel.
 - **F1 > Applications** (Batocera) or the desktop menu (HippOS): *Xbox PC* and *Xbox PC Uninstaller*.

@@ -4,6 +4,8 @@
   Hold View + Menu (Share/Create + Options, Select + Start), or
   Guide + Menu (Batocera's hotkey + Start), for exit_hold_seconds (2):
       closes the game and Nexus Launcher, and EmulationStation comes back.
+  Hold Esc on a keyboard for exit_hold_seconds: the same (Esc still
+      reaches the game).
   Hold LB + RB + LT + RT (L1 + R1 + L2 + R2) for add_hold_seconds (1),
   or press F8 on a keyboard:
       adds or removes the game you're playing in Batocera's Xbox PC list
@@ -15,8 +17,10 @@ quit it (config.json "close_after_game", on by default), unless a download
 is running.
 
 It only listens (the controller still goes to Nexus Launcher and the
-game). It needs python-evdev, which Batocera ships for evmapy; without it,
-this helper does nothing and says so in xboxpc.log.
+game). Controllers are read with python-evdev (Batocera ships it for evmapy).
+Keyboard keys are also read through the X11 display, so they work when
+Batocera runs in a container or through a remote screen, where nothing
+reaches /dev/input.
 
   xboxpc-helper.py --nexus-pid PID [--game ID]
 """
@@ -232,6 +236,137 @@ class GameWatch:
         return True
 
 
+# --- keys through the screen (X11) ---------------------------------------
+# Batocera in a container, or shown through a remote/browser screen, gives
+# keys to the focused window only: nothing in /dev/input. So the keys are
+# also taken from the X11 display (Xwayland on Wayland), the way the apps
+# themselves get them. F8 is taken over; Esc still reaches the game and is
+# only watched for a 2-second hold.
+
+class XKeys:
+    KEYPRESS = 2
+
+    def __init__(self):
+        import ctypes
+        import ctypes.util
+        self.c = ctypes
+        lib = ctypes.util.find_library("X11")
+        if not lib or not os.environ.get("DISPLAY"):
+            raise OSError("no X11 display")
+        x = ctypes.CDLL(lib)
+        self.x = x
+        x.XOpenDisplay.restype = ctypes.c_void_p
+        x.XOpenDisplay.argtypes = [ctypes.c_char_p]
+        x.XDefaultRootWindow.restype = ctypes.c_ulong
+        x.XDefaultRootWindow.argtypes = [ctypes.c_void_p]
+        x.XStringToKeysym.restype = ctypes.c_ulong
+        x.XStringToKeysym.argtypes = [ctypes.c_char_p]
+        x.XKeysymToKeycode.restype = ctypes.c_ubyte
+        x.XKeysymToKeycode.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
+        x.XGrabKey.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_uint, ctypes.c_ulong, ctypes.c_int, ctypes.c_int, ctypes.c_int]
+        x.XAllowEvents.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_ulong]
+        x.XPending.argtypes = [ctypes.c_void_p]
+        x.XNextEvent.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+        x.XConnectionNumber.argtypes = [ctypes.c_void_p]
+        x.XQueryKeymap.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+        x.XFlush.argtypes = [ctypes.c_void_p]
+        x.XSync.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        # an X error (another program owns a key) must not end the helper
+        handler = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p)(lambda d, e: 0)
+        self._handler = handler
+        x.XSetErrorHandler(handler)
+        self.d = x.XOpenDisplay(None)
+        if not self.d:
+            raise OSError("can't open the X11 display")
+        root = x.XDefaultRootWindow(self.d)
+        self.f8 = x.XKeysymToKeycode(self.d, x.XStringToKeysym(b"F8"))
+        self.esc = x.XKeysymToKeycode(self.d, x.XStringToKeysym(b"Escape"))
+        ANY_MOD, ASYNC, SYNC = 1 << 15, 1, 0
+        x.XGrabKey(self.d, self.f8, ANY_MOD, root, 1, ASYNC, ASYNC)
+        # Esc: a synchronous grab, replayed to the window at once
+        x.XGrabKey(self.d, self.esc, ANY_MOD, root, 1, ASYNC, SYNC)
+        x.XSync(self.d, 0)
+        self.buf = ctypes.create_string_buffer(192)
+        self.esc_since = None
+        self.fd = x.XConnectionNumber(self.d)
+
+    def fileno(self):
+        return self.fd
+
+    def held(self, keycode):
+        keys = self.c.create_string_buffer(32)
+        self.x.XQueryKeymap(self.d, keys)
+        return bool(keys.raw[keycode // 8] & (1 << (keycode % 8)))
+
+    def events(self):
+        """Yields "f8" for each F8 press; "esc" once Esc starts being held."""
+        while self.x.XPending(self.d):
+            self.x.XNextEvent(self.d, self.buf)
+            etype = int.from_bytes(self.buf.raw[0:4], sys.byteorder)
+            if etype != self.KEYPRESS:
+                continue
+            # XKeyEvent.keycode: after type, serial, send_event, display,
+            # window, root, subwindow, time, x, y, x_root, y_root, state
+            ptr = self.c.sizeof(self.c.c_void_p)
+            off = 4 + (ptr - 4) + ptr + 4 + (ptr - 4) + ptr * 5 + 4 * 4 + 4
+            keycode = int.from_bytes(self.buf.raw[off:off + 4], sys.byteorder)
+            if keycode == self.esc:
+                self.x.XAllowEvents(self.d, 5, 0)   # ReplayKeyboard: the game gets its Esc
+                self.x.XFlush(self.d)
+                yield "esc"
+            elif keycode == self.f8:
+                yield "f8"
+
+
+class XKeyState:
+    def __init__(self, nexus_pid, game_id, hold):
+        self.nexus_pid, self.game_id, self.hold = nexus_pid, game_id, hold
+        self.keys = None
+        try:
+            self.keys = XKeys()
+            log("keys through the X11 display: F8 and holding Esc work too")
+        except Exception as e:
+            log(f"no keys through the X11 display ({e})")
+        self.last_toggle = 0.0
+
+    def fds(self):
+        return [self.keys] if self.keys else []
+
+    def toggle(self):
+        if time.time() - self.last_toggle > 1:
+            self.last_toggle = time.time()
+            toggle_game(self.game_id)
+
+    def handle(self):
+        """Reads X key events; True when it closed everything."""
+        if not self.keys:
+            return False
+        try:
+            for what in self.keys.events():
+                if what == "f8":
+                    self.toggle()
+                elif what == "esc" and self.keys.esc_since is None:
+                    self.keys.esc_since = time.time()
+        except Exception as e:
+            log(f"X11 keys stopped: {e}")
+            self.keys = None
+            return False
+        return self.poll()
+
+    def poll(self):
+        k = self.keys
+        if not k or k.esc_since is None:
+            return False
+        if not k.held(k.esc):
+            k.esc_since = None
+            return False
+        if time.time() - k.esc_since >= self.hold:
+            log("Esc held: closing Nexus Launcher and the game")
+            close_everything(self.nexus_pid, quiet=True)
+            return True
+        return False
+
+
 # --- listening ----------------------------------------------------------
 
 def main():
@@ -256,14 +391,19 @@ def main():
         from evdev import ecodes as e
     except ImportError:
         log("python-evdev isn't available: the View + Menu exit and the add/remove combo are off")
-        watch = GameWatch(nexus_pid, game_id, settings()["close_after_game"])
+        s = settings()
+        watch = GameWatch(nexus_pid, game_id, s["close_after_game"])
+        xk = XKeyState(nexus_pid, game_id, s["exit_hold_seconds"])
         while os.path.exists(f"/proc/{nexus_pid}"):
             if watch.poll():
                 return 0
-            time.sleep(1)
+            ready = select.select(xk.fds(), [], [], 0.2)[0] if xk.fds() else (time.sleep(0.5) or [])
+            if (ready and xk.handle()) or xk.poll():
+                return 0
         return 0
     s = settings()
     watch = GameWatch(nexus_pid, game_id, s["close_after_game"])
+    xk = XKeyState(nexus_pid, game_id, s["exit_hold_seconds"])
     pads, keyboards = {}, {}
     last_scan = 0.0
     held_since = {"exit": None, "add": None}
@@ -324,13 +464,19 @@ def main():
             scan()
             last_scan = now
         devs = list(pads.values()) + list(keyboards.values())
-        if not devs:
+        if not devs and not xk.fds():
             time.sleep(0.5)
             continue
         try:
-            ready, _, _ = select.select(devs, [], [], 0.1)
+            ready, _, _ = select.select(devs + xk.fds(), [], [], 0.1)
         except (OSError, ValueError):
             ready = []
+        if xk.keys in ready:
+            ready.remove(xk.keys)
+            if xk.handle():
+                return 0
+        if xk.poll():
+            return 0
         for d in ready:
             try:
                 events = list(d.read())
@@ -340,7 +486,7 @@ def main():
             for ev in events:
                 if d.path in keyboards:
                     if ev.type == e.EV_KEY and ev.code == e.KEY_F8 and ev.value == 1:
-                        toggle_game(game_id)
+                        xk.toggle()
                     continue
                 btns = state.setdefault(d.path, set())
                 if ev.type == e.EV_KEY:

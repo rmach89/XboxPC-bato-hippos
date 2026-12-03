@@ -146,6 +146,10 @@ if [ -n "$WAYLAND_DISPLAY" ]; then
     fi
     if [ -n "$DISPLAY" ]; then
         echo "Games: X11 through Xwayland ($DISPLAY)"
+        # Nexus Launcher on Xwayland too, so F8 and the Esc hold reach the
+        # helper while its window has focus
+        SCREEN_ARGS=(--ozone-platform=x11)
+        echo "Nexus Launcher: X11 through Xwayland ($DISPLAY)"
     else
         export PROTON_ENABLE_WAYLAND=1
         echo "Games: no Xwayland found, using Proton's Wayland driver (PROTON_ENABLE_WAYLAND=1)"
