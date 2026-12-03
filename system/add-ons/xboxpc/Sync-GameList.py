@@ -74,6 +74,17 @@ def config():
     return c
 
 
+def still_installed(path):
+    """Nexus Launcher can still list a game whose files were deleted: only
+    count it while its folder holds MicrosoftGame.config or appxmanifest.xml
+    (any letter case, as Nexus Launcher checks)."""
+    try:
+        names = {n.lower() for n in os.listdir(path)}
+    except (OSError, TypeError):
+        return False
+    return "microsoftgame.config" in names or "appxmanifest.xml" in names
+
+
 def installed_games():
     lib = load_json(LIBRARY, {})
     games = []
@@ -81,6 +92,9 @@ def installed_games():
         if not isinstance(g, dict) or not ID.match(str(g.get("id", ""))):
             continue
         if g.get("installState") != "ready":
+            continue
+        if not still_installed(g.get("path")):
+            log(f"skipping {g.get('title') or g['id']}: its folder is gone or has no game manifest")
             continue
         games.append(g)
     return games

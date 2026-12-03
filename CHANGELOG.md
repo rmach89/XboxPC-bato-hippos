@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.4
+
+- A game whose files were deleted leaves Batocera's list, even while Nexus Launcher still lists it as installed.
+
 ## 0.2.3
 
 - F8 and LB + RB + LT + RT now work for a game started from inside Nexus Launcher, not only one started from Batocera's list (the running game is found from its install folder).
