@@ -48,7 +48,7 @@ if [ ! -f "$ROOT/system/add-ons/xboxpc/Install-XboxPC.sh" ]; then
     exit $rc
 fi
 
-say "Installing Xbox PC $(cat "$ROOT/system/add-ons/xboxpc/VERSION" 2>/dev/null) on $OS..."
+say "Installing Xbox PC $(cat "$ROOT/system/add-ons/xboxpc/VERSION" 2>/dev/null) (your Microsoft Store and PC Game Pass games) on $OS..."
 mkdir -p "$FILES" "$LOGDIR" || fail "Could not create folders."
 for f in "$ROOT/system/add-ons/xboxpc/"*; do
     name="$(basename "$f")"

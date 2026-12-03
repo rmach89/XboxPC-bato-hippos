@@ -1,5 +1,7 @@
 # Xbox PC for Batocera and HippOS
 
+**Your Microsoft Store and PC Game Pass games, in the Batocera and HippOS carousel.**
+
 Adds an **Xbox PC** system to the Batocera and HippOS carousels (under Microsoft, next to Xbox, Xbox 360 and Xbox Cloud Gaming) for the Microsoft Store and PC Game Pass games you own. The games run on your machine through [Nexus Launcher](https://github.com/domsvoboda/nexus-launcher). Nothing streams.
 
 > **Version 0.2.0: still being tested on real hardware.** Nexus Launcher officially supports desktop Linux, not Batocera or HippOS. Signing in is the biggest unknown (see *Known risks*). Please report what works and what doesn't.
