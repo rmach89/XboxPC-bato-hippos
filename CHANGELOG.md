@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.8
+
+- Fixes losing the mouse (unclickable dialogs) on HippOS and Batocera: Nexus Launcher is a Wayland window again, not an Xwayland one, and Esc is no longer grabbed at all. Holding Esc is now noticed from the keyboard's state; only F8 is taken over.
+- The Standard game runtime installs by itself the first time Nexus Launcher opens, through Nexus Launcher's own installer (the same as its Settings button), so it's checked, recorded and updated as usual. For that first run only, Nexus Launcher's debugging port is open on this machine (127.0.0.1). If it can't, it tries again a day later, and Settings still works.
+
 ## 0.3.7
 
 - Fixes "The keyring is running, but has no default wallet" on HippOS: a system password store now only counts when it has a default wallet. One that's installed but never set up is skipped, and Xbox PC's own store runs on a private bus instead (the empty one holds the name on the desktop's bus).

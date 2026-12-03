@@ -41,7 +41,7 @@ That's all. The script downloads the rest of Xbox PC from this repository, insta
 
 1. Restart EmulationStation (Main Menu > Quit > Restart EmulationStation).
 2. Open **Nexus Launcher** from the Xbox PC list and sign in.
-3. In Nexus Launcher's **Settings**, install the **Standard runtime** (once; updates come from the same screen). CachyOS is an optional alternative some games prefer. Nexus Launcher checks its runtimes itself, so this step stays in its own Settings.
+3. The **Standard runtime** installs by itself the first time Nexus Launcher opens, through Nexus Launcher's own installer (you'll see a pop-up). Updates, and the optional CachyOS runtime, are in its **Settings**. For that first run only, Nexus Launcher's debugging port is open on this machine (127.0.0.1).
 
 **Updating:** run the same command again. Your settings, sign-in and games are kept.
 

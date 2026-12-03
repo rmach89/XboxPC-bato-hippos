@@ -146,10 +146,8 @@ if [ -n "$WAYLAND_DISPLAY" ]; then
     fi
     if [ -n "$DISPLAY" ]; then
         echo "Games: X11 through Xwayland ($DISPLAY)"
-        # Nexus Launcher on Xwayland too, so F8 and the Esc hold reach the
-        # helper while its window has focus
-        SCREEN_ARGS=(--ozone-platform=x11)
-        echo "Nexus Launcher: X11 through Xwayland ($DISPLAY)"
+        # Nexus Launcher itself stays a Wayland window: as an X11 window its
+        # dialogs couldn't be clicked on some screens
     else
         export PROTON_ENABLE_WAYLAND=1
         echo "Games: no Xwayland found, using Proton's Wayland driver (PROTON_ENABLE_WAYLAND=1)"
@@ -228,9 +226,44 @@ mkdir -p "$PROFILE" && chmod 700 "$PROFILE" 2>/dev/null
 ARGS=(--no-sandbox "${SCREEN_ARGS[@]}" --nexus-profile "$PROFILE")
 [ -n "$GAME_ID" ] && ARGS+=(--launch-game "$GAME_ID")
 
+# first time: install Nexus Launcher's Standard runtime for you, through its
+# own installer (Setup-Runtime.py), so games can start without a trip to
+# Settings. For that run only, Nexus Launcher's debugging port is open on
+# this machine (127.0.0.1); a failed try waits a day before the next.
+RUNTIME_PORT=""
+runtime_installed() {
+    python3 -I - "$PROFILE/launcher-state.json" <<'RT_EOF'
+import json, os, sys
+roots = []
+try:
+    r = json.load(open(sys.argv[1])).get("settings", {}).get("runtimeRoot")
+    if isinstance(r, str) and r:
+        roots.append(r)
+except Exception:
+    pass
+roots += [os.path.join(h, ".local/share/xodus-nexus/runtimes") for h in (os.environ.get("HOME", ""), "/userdata/system", "/userdata") if h]
+for root in roots:
+    d = os.path.join(root, "variants", "nexus", "releases")
+    if os.path.isdir(d) and os.listdir(d):
+        sys.exit(0)
+sys.exit(1)
+RT_EOF
+}
+TRIED="$FILES/runtime-setup-tried"
+if [ -z "$GAME_ID" ] && ! runtime_installed && { [ ! -f "$TRIED" ] || [ -n "$(find "$TRIED" -mmin +1440 2>/dev/null)" ]; }; then
+    RUNTIME_PORT="$(python3 -I -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')"
+    ARGS+=(--remote-debugging-address=127.0.0.1 --remote-debugging-port="$RUNTIME_PORT")
+    touch "$TRIED"
+    echo "No game runtime yet: Xbox PC will install the Standard runtime through Nexus Launcher"
+fi
+
 "$APP" "${ARGS[@]}" &
 NEXUS_PID=$!
 echo "Nexus Launcher started (pid $NEXUS_PID)"
+if [ -n "$RUNTIME_PORT" ]; then
+    ( XBOXPC_RUNTIME_LOG="$LOGDIR/xboxpc.log" python3 "$FILES/Setup-Runtime.py" --port "$RUNTIME_PORT" --nexus-pid "$NEXUS_PID" \
+        && rm -f "$TRIED" ) &
+fi
 # the controller helper: View+Menu closes everything, LB+RB+LT+RT / F8
 # adds or removes the current game in Batocera's list
 XBOXPC_HOME="$FILES" python3 "$FILES/xboxpc-helper.py" --nexus-pid "$NEXUS_PID" ${GAME_ID:+--game "$GAME_ID"} &

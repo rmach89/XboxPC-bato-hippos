@@ -37,7 +37,7 @@ for f in VERSION config.json es_systems_xboxpc.cfg gamelist.xml xboxpc.png xboxp
          xboxpc-uninstall-icon.png Fetch-Nexus.sh Launch-XboxPC.sh xboxpc-helper.py Sync-GameList.py gamebox3d.py \
          Return-To-Carousel.py xboxpc-service.sh xboxpc-theme-art.sh uninstall.sh Uninstall-From-Menu.sh \
          launchsingle/launchsingle-arm.sh launchsingle/launchsingle-launch.sh xboxpc-keyring.py bin/busctl \
-         dbus-session.conf lib/python/jeepney/__init__.py; do
+         dbus-session.conf lib/python/jeepney/__init__.py Setup-Runtime.py; do
     [ -s "$FILES/$f" ] || missing="$missing $f"
 done
 if [ -n "$missing" ]; then
@@ -64,7 +64,7 @@ CONFIG_EOF
 
 # Windows line endings from copying on a PC, then permissions
 chmod +x "$FILES"/lib/*/libcups.so.2 2>/dev/null
-for f in xboxpc-keyring.py bin/busctl dbus-session.conf es_systems_xboxpc.cfg gamelist.xml config.json Fetch-Nexus.sh Launch-XboxPC.sh xboxpc-helper.py Sync-GameList.py \
+for f in Setup-Runtime.py xboxpc-keyring.py bin/busctl dbus-session.conf es_systems_xboxpc.cfg gamelist.xml config.json Fetch-Nexus.sh Launch-XboxPC.sh xboxpc-helper.py Sync-GameList.py \
          gamebox3d.py Return-To-Carousel.py xboxpc-service.sh xboxpc-theme-art.sh uninstall.sh Uninstall-From-Menu.sh \
          launchsingle/launchsingle-arm.sh launchsingle/launchsingle-launch.sh; do
     tr -d '\r' < "$FILES/$f" > "$FILES/$f.tmp" && mv "$FILES/$f.tmp" "$FILES/$f"

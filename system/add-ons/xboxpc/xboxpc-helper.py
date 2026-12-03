@@ -239,9 +239,9 @@ class GameWatch:
 # --- keys through the screen (X11) ---------------------------------------
 # Batocera in a container, or shown through a remote/browser screen, gives
 # keys to the focused window only: nothing in /dev/input. So the keys are
-# also taken from the X11 display (Xwayland on Wayland), the way the apps
-# themselves get them. F8 is taken over; Esc still reaches the game and is
-# only watched for a 2-second hold.
+# also read from the X11 display (Xwayland on Wayland), which games use.
+# Only F8 is taken over; Esc is never grabbed, just watched (the display's
+# keyboard state) for a 2-second hold, so it always reaches the game.
 
 class XKeys:
     KEYPRESS = 2
@@ -281,10 +281,10 @@ class XKeys:
         root = x.XDefaultRootWindow(self.d)
         self.f8 = x.XKeysymToKeycode(self.d, x.XStringToKeysym(b"F8"))
         self.esc = x.XKeysymToKeycode(self.d, x.XStringToKeysym(b"Escape"))
-        ANY_MOD, ASYNC, SYNC = 1 << 15, 1, 0
-        x.XGrabKey(self.d, self.f8, ANY_MOD, root, 1, ASYNC, ASYNC)
-        # Esc: a synchronous grab, replayed to the window at once
-        x.XGrabKey(self.d, self.esc, ANY_MOD, root, 1, ASYNC, SYNC)
+        ANY_MOD, ASYNC = 1 << 15, 1
+        # only F8 is taken over; nothing else is grabbed, so the keyboard and
+        # mouse always reach the windows (Esc is only watched, see poll)
+        x.XGrabKey(self.d, self.f8, ANY_MOD, root, 0, ASYNC, ASYNC)
         x.XSync(self.d, 0)
         self.buf = ctypes.create_string_buffer(192)
         self.esc_since = None
@@ -310,11 +310,7 @@ class XKeys:
             ptr = self.c.sizeof(self.c.c_void_p)
             off = 4 + (ptr - 4) + ptr + 4 + (ptr - 4) + ptr * 5 + 4 * 4 + 4
             keycode = int.from_bytes(self.buf.raw[off:off + 4], sys.byteorder)
-            if keycode == self.esc:
-                self.x.XAllowEvents(self.d, 5, 0)   # ReplayKeyboard: the game gets its Esc
-                self.x.XFlush(self.d)
-                yield "esc"
-            elif keycode == self.f8:
+            if keycode == self.f8:
                 yield "f8"
 
 
@@ -345,8 +341,6 @@ class XKeyState:
             for what in self.keys.events():
                 if what == "f8":
                     self.toggle()
-                elif what == "esc" and self.keys.esc_since is None:
-                    self.keys.esc_since = time.time()
         except Exception as e:
             log(f"X11 keys stopped: {e}")
             self.keys = None
@@ -355,10 +349,17 @@ class XKeyState:
 
     def poll(self):
         k = self.keys
-        if not k or k.esc_since is None:
+        if not k:
             return False
-        if not k.held(k.esc):
+        try:
+            down = k.held(k.esc)
+        except Exception:
+            return False
+        if not down:
             k.esc_since = None
+            return False
+        if k.esc_since is None:
+            k.esc_since = time.time()
             return False
         if time.time() - k.esc_since >= self.hold:
             log("Esc held: closing Nexus Launcher and the game")
