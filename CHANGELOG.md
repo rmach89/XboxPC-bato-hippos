@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.10
+
+- The uninstaller's icon has the red trash-can badge, like Xbox Cloud Gaming's.
+
 ## 0.3.9
 
 - 3D boxes: the spine has a header as tall as the front's, with the stacked logo in it, so the green line runs straight across the spine and front and meets at the corner.
