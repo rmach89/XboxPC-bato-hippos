@@ -10,6 +10,10 @@
       ("picked" list: adds/removes; "all" list: hides/shows it again).
       Works for a game started from Batocera's list or from Nexus Launcher.
 
+A game started from Batocera's list closes Nexus Launcher too when you
+quit it (config.json "close_after_game", on by default), unless a download
+is running.
+
 It only listens (the controller still goes to Nexus Launcher and the
 game). It needs python-evdev, which Batocera ships for evmapy; without it,
 this helper does nothing and says so in xboxpc.log.
@@ -37,12 +41,14 @@ def log(msg):
 
 
 def settings():
-    s = {"exit_hold_seconds": 2.0, "add_hold_seconds": 1.0}
+    s = {"exit_hold_seconds": 2.0, "add_hold_seconds": 1.0, "close_after_game": True}
     try:
         with open(os.path.join(FILES, "config.json"), encoding="utf-8") as f:
             c = json.load(f)
-        for k in s:
-            if isinstance(c.get(k), (int, float)) and 0.3 <= c[k] <= 10:
+        if isinstance(c.get("close_after_game"), bool):
+            s["close_after_game"] = c["close_after_game"]
+        for k in ("exit_hold_seconds", "add_hold_seconds"):
+            if isinstance(c.get(k), (int, float)) and not isinstance(c.get(k), bool) and 0.3 <= c[k] <= 10:
                 s[k] = float(c[k])
     except Exception:
         pass
@@ -77,6 +83,7 @@ def cmdline(pid):
 # Games keep running under the runtime's Wine even when they aren't the
 # launcher's children: anything started from Nexus Launcher's own folders
 # counts as part of the session.
+WIN_MARKS = ("\\Xodus Nexus\\", "\\xodus-nexus\\")
 NEXUS_MARKS = ("/xodus-nexus/", "/Xodus Nexus/", "/.mount_Nexus", "/.mount_Xodus", "/add-ons/xboxpc/nexus/",
                "/add-ons/xboxpc/profile")
 
@@ -93,7 +100,14 @@ def session_pids(nexus_pid):
         todo.extend(kids.get(p, []))
     for name in os.listdir("/proc"):
         if name.isdigit() and int(name) not in found:
-            if any(m in cmdline(name) for m in NEXUS_MARKS):
+            # only the program itself counts (its file or first argument),
+            # so a shell that merely mentions these folders is left alone
+            try:
+                exe = os.readlink(f"/proc/{name}/exe")
+            except OSError:
+                exe = ""
+            prog = cmdline(name).split(" ", 1)[0] if not cmdline(name).startswith(("Z:", "C:")) else cmdline(name)
+            if any(m in exe or m in prog for m in NEXUS_MARKS) or any(m.lower() in prog.lower() for m in WIN_MARKS):
                 found.add(int(name))
     return [p for p in found if p not in me and p > 1]
 
@@ -167,6 +181,57 @@ def toggle_game(game_id):
         log(f"add/remove combo failed: {e}")
 
 
+# --- closing Nexus Launcher after a game from Batocera's list ---------------
+
+def downloads_active():
+    try:
+        with open(os.path.join(FILES, "profile", "launcher-state.json"), encoding="utf-8") as f:
+            return any(isinstance(d, dict) and d.get("status") in ("queued", "running")
+                       for d in json.load(f).get("downloads", []))
+    except Exception:
+        return False
+
+
+class GameWatch:
+    """For a game started from Batocera's list: once the game has run and
+    then been closed for a few seconds, close Nexus Launcher too, so you're
+    back in EmulationStation. Waits while a download is running."""
+    GRACE = 6.0
+
+    def __init__(self, nexus_pid, game_id, enabled):
+        self.nexus_pid, self.game_id, self.enabled = nexus_pid, game_id, enabled and bool(game_id)
+        self.seen = False
+        self.gone_since = None
+        self.next_check = 0.0
+        self.told_download = False
+
+    def poll(self):
+        """True when it closed everything."""
+        if not self.enabled or time.time() < self.next_check:
+            return False
+        self.next_check = time.time() + 2
+        if running_game() == self.game_id:
+            if not self.seen:
+                log(f"game {self.game_id} is running")
+            self.seen, self.gone_since = True, None
+            return False
+        if not self.seen:
+            return False
+        if self.gone_since is None:
+            self.gone_since = time.time()
+            return False
+        if time.time() - self.gone_since < self.GRACE:
+            return False
+        if downloads_active():
+            if not self.told_download:
+                log("the game closed, but a download is running: Nexus Launcher stays open until it finishes")
+                self.told_download = True
+            return False
+        log("the game closed: closing Nexus Launcher too")
+        close_everything(self.nexus_pid, quiet=True)
+        return True
+
+
 # --- listening ----------------------------------------------------------
 
 def main():
@@ -191,8 +256,14 @@ def main():
         from evdev import ecodes as e
     except ImportError:
         log("python-evdev isn't available: the View + Menu exit and the add/remove combo are off")
+        watch = GameWatch(nexus_pid, game_id, settings()["close_after_game"])
+        while os.path.exists(f"/proc/{nexus_pid}"):
+            if watch.poll():
+                return 0
+            time.sleep(1)
         return 0
     s = settings()
+    watch = GameWatch(nexus_pid, game_id, s["close_after_game"])
     pads, keyboards = {}, {}
     last_scan = 0.0
     held_since = {"exit": None, "add": None}
@@ -246,6 +317,8 @@ def main():
     log(f"listening (exit: View + Menu {s['exit_hold_seconds']}s; add/remove: LB+RB+LT+RT {s['add_hold_seconds']}s or F8)"
         + (f"; game {game_id}" if game_id else ""))
     while os.path.exists(f"/proc/{nexus_pid}"):
+        if watch.poll():
+            return 0
         now = time.time()
         if now - last_scan > 3:
             scan()

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.5
+
+- A game started from Batocera's list now closes Nexus Launcher too when you quit it, so you're straight back in EmulationStation. Waits while a download is running. Turn it off with `"close_after_game": false` in config.json.
+- Closing leftovers only targets Nexus Launcher's own programs, not anything that merely mentions its folders.
+
 ## 0.2.4
 
 - A game whose files were deleted leaves Batocera's list, even while Nexus Launcher still lists it as installed.

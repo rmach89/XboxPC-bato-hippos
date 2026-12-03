@@ -62,6 +62,7 @@ In `/userdata/system/add-ons/xboxpc/config.json` (also reachable over the networ
 | `game_list_3d` | `false` | `true` for 3D game boxes. Needs Pillow; without it, games keep flat covers |
 | `exit_hold_seconds` | `2` | How long to hold View + Menu |
 | `add_hold_seconds` | `1` | How long to hold LB + RB + LT + RT |
+| `close_after_game` | `true` | Closes Nexus Launcher when you quit a game started from Batocera's list (not while a download runs) |
 | `return_to_carousel` | `true` | With Launch Single Game, go back to the carousel when Nexus Launcher closes |
 
 Changes apply the next time you close Nexus Launcher (the list is refreshed then). A Settings screen is planned (see *Roadmap*).
