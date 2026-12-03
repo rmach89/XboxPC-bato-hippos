@@ -46,6 +46,22 @@ if [ -n "$missing" ]; then
 fi
 mkdir -p "$ES" "$ROMS/images" "$FILES/custom" || { echo "Install failed: could not create folders."; exit 1; }
 
+# settings from older versions: 3D game boxes are on by default from
+# config_version 2 (there's no settings screen to turn them on), and new
+# settings get their defaults. Your other choices are kept.
+python3 -I - "$FILES/config.json" <<'CONFIG_EOF' || echo "Note: couldn't update config.json; using it as it is."
+import json, sys
+p = sys.argv[1]
+c = json.load(open(p, encoding="utf-8"))
+if c.get("config_version", 1) < 2:
+    c["game_list_3d"] = True
+    c.setdefault("close_after_game", True)
+    c["config_version"] = 2
+    with open(p, "w", encoding="utf-8") as f:
+        f.write(json.dumps(c, indent=2) + "\n")
+    print("Updated config.json: 3D game boxes on (set \"game_list_3d\": false for flat covers).")
+CONFIG_EOF
+
 # Windows line endings from copying on a PC, then permissions
 chmod +x "$FILES"/lib/*/libcups.so.2 2>/dev/null
 for f in xboxpc-keyring.py bin/busctl dbus-session.conf es_systems_xboxpc.cfg gamelist.xml config.json Fetch-Nexus.sh Launch-XboxPC.sh xboxpc-helper.py Sync-GameList.py \

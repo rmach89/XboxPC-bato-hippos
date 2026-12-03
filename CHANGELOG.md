@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.6
+
+- 3D game boxes are on by default, since there's no settings screen to turn them on. Existing installs are switched on once when updating; set `"game_list_3d": false` in config.json for flat covers.
+
 ## 0.2.5
 
 - A game started from Batocera's list now closes Nexus Launcher too when you quit it, so you're straight back in EmulationStation. Waits while a download is running. Turn it off with `"close_after_game": false` in config.json.

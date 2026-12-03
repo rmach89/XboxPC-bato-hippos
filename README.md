@@ -11,7 +11,7 @@ Adds an **Xbox PC** system to the Batocera and HippOS carousels (under Microsoft
 - **An Xbox PC system** in the carousel, with its logo and background (or your own, see *Carousel background*).
 - **Nexus Launcher** at the top of the Xbox PC list: sign in, browse the Store, install and update games.
 - **Your installed games in the list.** Each one starts straight into the game. New installs show up after you close Nexus Launcher.
-- **3D game boxes** (optional): a black case with the Xbox PC header, a green line, the game's Store cover, and the stacked logo and the game's name on the spine.
+- **3D game boxes** (on by default): a black case with the Xbox PC header, a green line, the game's Store cover, and the stacked logo and the game's name on the spine.
 - **Controller combos**, while Nexus Launcher or a game is open:
 
   | Combo | Does |
@@ -59,7 +59,7 @@ In `/userdata/system/add-ons/xboxpc/config.json` (also reachable over the networ
 | Setting | Default | |
 |---|---|---|
 | `game_list` | `"all"` | `"all"` installed games, `"picked"` only games you add with the combo, or `"off"` |
-| `game_list_3d` | `false` | `true` for 3D game boxes. Needs Pillow; without it, games keep flat covers |
+| `game_list_3d` | `true` | 3D game boxes; `false` for flat covers. Needs Pillow; without it, games keep flat covers |
 | `exit_hold_seconds` | `2` | How long to hold View + Menu |
 | `add_hold_seconds` | `1` | How long to hold LB + RB + LT + RT |
 | `close_after_game` | `true` | Closes Nexus Launcher when you quit a game started from Batocera's list (not while a download runs) |

@@ -12,7 +12,7 @@ Launcher.
 Reads Nexus Launcher's own library (profile/launcher-state.json) and only
 lists games that finished installing. Settings in config.json:
   "game_list": "all" | "picked" | "off"
-  "game_list_3d": true for 3D game boxes (needs Pillow)
+  "game_list_3d": true (default) for 3D game boxes (needs Pillow)
 Only the files and entries this script made are ever changed or removed;
 anything else in the list (Nexus Launcher's own entry included) is kept.
 """
@@ -68,7 +68,7 @@ def config():
     if mode not in ("all", "picked", "off"):
         mode = "all"
     c["game_list"] = mode
-    c["game_list_3d"] = c.get("game_list_3d") is True
+    c["game_list_3d"] = c.get("game_list_3d") is not False   # on unless turned off
     for k in ("picked", "hidden"):
         c[k] = [g for g in c.get(k, []) if isinstance(g, str) and ID.match(g)]
     return c
