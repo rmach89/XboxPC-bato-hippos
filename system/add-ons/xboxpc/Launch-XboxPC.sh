@@ -136,6 +136,20 @@ fi
 if [ -n "$WAYLAND_DISPLAY" ]; then
     SCREEN_ARGS=(--ozone-platform=wayland --enable-features=UseOzonePlatform)
     echo "Screen: Wayland ($WAYLAND_DISPLAY)"
+    # games run in Wine/Proton, which draws through X11 (Xwayland on a
+    # Wayland screen): pass that display on too, or, without Xwayland,
+    # switch Proton to its own Wayland driver
+    if [ -z "$DISPLAY" ]; then
+        for sock in /tmp/.X11-unix/X[0-9]*; do
+            [ -S "$sock" ] && { export DISPLAY=":${sock##*/X}"; break; }
+        done
+    fi
+    if [ -n "$DISPLAY" ]; then
+        echo "Games: X11 through Xwayland ($DISPLAY)"
+    else
+        export PROTON_ENABLE_WAYLAND=1
+        echo "Games: no Xwayland found, using Proton's Wayland driver (PROTON_ENABLE_WAYLAND=1)"
+    fi
 else
     export DISPLAY="${DISPLAY:-:0.0}"
     SCREEN_ARGS=(--ozone-platform=x11)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3
+
+- Fixes games failing to start on a Wayland screen ("No displays available", Vulkan finding no devices): Wine/Proton draws through X11, so Xbox PC now passes on the Xwayland display, or turns on Proton's Wayland driver (PROTON_ENABLE_WAYLAND=1) when there's no Xwayland.
+
 ## 0.3.2
 
 - 3D boxes keep the top of the cover, where titles and logos usually are; a cover taller than the box front is trimmed at the bottom instead of evenly. Existing boxes are redrawn once.
