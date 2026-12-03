@@ -17,6 +17,8 @@ Only the files and entries this script made are ever changed or removed;
 anything else in the list (Nexus Launcher's own entry included) is kept.
 """
 import base64
+import hashlib
+import urllib.parse
 import json
 import os
 import re
@@ -145,49 +147,181 @@ def from_data_url(data_url, dest):
     return False
 
 
-def art_for(g, want_3d):
-    """(image, thumbnail, fanart) paths relative to the list, made if needed."""
+# --- details from the Microsoft Store catalog ------------------------------
+# The same public catalog Xbox Cloud Gaming for Batocera reads: description,
+# developer, publisher, release date, categories, age rating, user rating and
+# the Store's pictures (tall cover for the 3D boxes, banner, logo).
+PRODUCTS = os.environ.get("XBOXPC_PRODUCTS_URL", "https://displaycatalog.mp.microsoft.com/v7.0/products")
+CATALOG = os.path.join(FILES, "catalog-cache.json")
+CATALOG_DAYS = 7
+STORE_ID = re.compile(r"^[0-9A-Z]{12}$")
+KIDS_AGE = 10
+AGES = {
+    "ESRB": {"EC": (3, "EC"), "E": (6, "E"), "E10": (10, "E10+"), "E10+": (10, "E10+"), "T": (13, "T"), "M": (17, "M"), "AO": (18, "AO")},
+    "PEGI": {"3": (3, "3"), "7": (7, "7"), "12": (12, "12"), "16": (16, "16"), "18": (18, "18")},
+    "USK": {"0": (0, "0"), "6": (6, "6"), "12": (12, "12"), "16": (16, "16"), "18": (18, "18")},
+    "CERO": {"A": (0, "A"), "B": (12, "B"), "C": (15, "C"), "D": (17, "D"), "Z": (18, "Z")},
+    "COB-AU": {"G": (0, "G"), "PG": (8, "PG"), "M": (15, "M"), "MA15": (15, "MA 15+"), "R18": (18, "R 18+")},
+    "GRB": {"ALL": (0, "ALL"), "12": (12, "12"), "15": (15, "15"), "18": (18, "18")},
+}
+MARKET_SYSTEM = {"US": "ESRB", "CA": "ESRB", "MX": "ESRB", "BR": "ESRB", "DE": "USK", "JP": "CERO", "AU": "COB-AU", "NZ": "COB-AU", "KR": "GRB"}
+
+
+def language():
+    """Batocera's language (system.language=en_US) as a Store language and market."""
+    code = "en_US"
+    try:
+        for line in open("/userdata/system/batocera.conf", encoding="utf-8", errors="replace"):
+            if line.startswith("system.language="):
+                code = line.split("=", 1)[1].strip() or code
+    except OSError:
+        pass
+    m = re.match(r"^([a-z]{2})[_-]([A-Za-z]{2})", code)
+    return (f"{m.group(1)}-{m.group(2).lower()}", m.group(2).upper()) if m else ("en-us", "US")
+
+
+def age_rating(ratings, market):
+    found = {}
+    for r in ratings:
+        system, _, value = str(r.get("RatingId", "")).partition(":")
+        system = (r.get("RatingSystem") or system).upper()
+        hit = AGES.get(system, {}).get(value.upper().replace("PEGI", "").strip())
+        if hit:
+            found[system] = (hit[0], f"{'ACB' if system == 'COB-AU' else system} {hit[1]}")
+    for system in (MARKET_SYSTEM.get(market, "PEGI"), "ESRB", "PEGI", "USK"):
+        if system in found:
+            return found[system]
+    return next(iter(found.values()), (None, ""))
+
+
+def store_image(images, *purposes):
+    for purpose in purposes:
+        best = None
+        for im in images:
+            if im.get("ImagePurpose") == purpose and im.get("Uri"):
+                if not best or (im.get("Width") or 0) > (best.get("Width") or 0):
+                    best = im
+        if best:
+            u = best["Uri"]
+            return ("https:" + u) if u.startswith("//") else u
+    return ""
+
+
+def catalog(store_ids):
+    """Store details per Store ID, cached for a week (kept when offline)."""
+    cache = load_json(CATALOG, {})
+    cache = cache if isinstance(cache, dict) else {}
+    lang, market = language()
+    now = time.time()
+    stale = [i for i in store_ids if not isinstance(cache.get(i), dict)
+             or now - cache[i].get("fetched", 0) > CATALOG_DAYS * 86400 or cache[i].get("lang") != lang]
+    for n in range(0, len(stale), 20):
+        batch = stale[n:n + 20]
+        q = urllib.parse.urlencode({"bigIds": ",".join(batch), "market": market, "languages": f"{lang},neutral",
+                                    "MS-CV": "DGU1mcuYo0WMMp+F.1"})
+        try:
+            req = urllib.request.Request(f"{PRODUCTS}?{q}", headers={"User-Agent": "XboxPC-Batocera", "Accept": "application/json"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                data = json.loads(r.read().decode("utf-8"))
+        except Exception as e:
+            log(f"couldn't get Store details for {len(batch)} game(s): {e}")
+            continue
+        for p in data.get("Products", []):
+            pid = str(p.get("ProductId", "")).upper()
+            lp = (p.get("LocalizedProperties") or [{}])[0]
+            mp = (p.get("MarketProperties") or [{}])[0]
+            props = p.get("Properties") or {}
+            if not STORE_ID.match(pid):
+                continue
+            rating = ""
+            for u in mp.get("UsageData") or []:
+                if u.get("AggregateTimeSpan") == "AllTime" and u.get("AverageRating"):
+                    rating = f"{min(1.0, float(u['AverageRating']) / 5):.2f}"
+            age, label = age_rating(mp.get("ContentRatings") or [], market)
+            released = str(mp.get("OriginalReleaseDate") or "")[:10].replace("-", "")
+            cats = props.get("Categories") or ([props["Category"]] if props.get("Category") else [])
+            imgs = lp.get("Images") or []
+            cache[pid] = {"fetched": now, "lang": lang, "details": {
+                "title": (lp.get("ProductTitle") or "").strip(),
+                "desc": (lp.get("ProductDescription") or lp.get("ShortDescription") or "").strip(),
+                "developer": (lp.get("DeveloperName") or "").strip(),
+                "publisher": (lp.get("PublisherName") or "").strip(),
+                "released": released + "T000000" if re.match(r"^\d{8}$", released) and not released.startswith("1753") else "",
+                "genre": ", ".join(c for c in cats[:2] if c),
+                "rating": rating, "age": age, "label": label,
+                "box": store_image(imgs, "BoxArt", "Poster", "FeaturePromotionalSquareArt"),
+                "poster": store_image(imgs, "Poster"),
+                "fanart": store_image(imgs, "SuperHeroArt", "TitledHeroArt", "Screenshot"),
+                "logo": store_image(imgs, "Logo"),
+            }}
+    try:
+        save_json(CATALOG, cache)
+    except OSError:
+        pass
+    return {i: cache[i]["details"] for i in store_ids if isinstance(cache.get(i), dict)}
+
+
+def art_file(gid, kind, url):
+    """images/<id>-<kind>-<url hash>.jpg: a new picture when the Store's changes."""
+    tag = hashlib.sha1(url.encode()).hexdigest()[:8] if url else "x"
+    return os.path.join(IMAGES, f"{gid}-{kind}-{tag}.jpg")
+
+
+def art_for(g, d, want_3d):
+    """(image, thumbnail, fanart, marquee) relative to the list, made if needed."""
     gid = g["id"]
-    cover = os.path.join(IMAGES, f"{gid}-cover.jpg")
-    have_cover = fetch(g.get("coverUrl"), cover) or from_data_url(g.get("coverDataUrl"), cover)
-    hero = os.path.join(IMAGES, f"{gid}-hero.jpg")
-    have_hero = fetch(g.get("heroUrl"), hero)
-    box = os.path.join(IMAGES, f"{gid}-box3d.png")
-    have_box = False
-    if want_3d and have_cover:
-        if not os.path.exists(box) or os.path.getmtime(box) < os.path.getmtime(cover):
-            r = subprocess.run([sys.executable, os.path.join(FILES, "gamebox3d.py"), cover, g.get("title", ""), box],
-                               capture_output=True, text=True, timeout=120)
+    rel = lambda p: "./images/" + os.path.basename(p) if p else ""
+    def get_art(kind, *urls):
+        for url in urls:
+            if url and url.startswith("https://"):
+                path = art_file(gid, kind, url)
+                if fetch(url, path):
+                    return path
+        return ""
+    cover = get_art("cover", d.get("box"), g.get("coverUrl"))
+    if not cover and g.get("coverDataUrl"):
+        path = os.path.join(IMAGES, f"{gid}-cover-data.jpg")
+        cover = path if from_data_url(g.get("coverDataUrl"), path) else ""
+    poster = get_art("poster", d.get("poster")) or cover   # the tall cover suits the case
+    hero = get_art("hero", d.get("fanart"), g.get("heroUrl"))
+    logo = get_art("logo", d.get("logo"))
+    box = ""
+    if want_3d and poster:
+        box = os.path.join(IMAGES, f"{gid}-box3d-{os.path.basename(poster).rsplit('-', 1)[-1].split('.')[0]}.png")
+        if not os.path.exists(box):
+            r = subprocess.run([sys.executable, os.path.join(FILES, "gamebox3d.py"), poster,
+                                d.get("title") or g.get("title", ""), box], capture_output=True, text=True, timeout=120)
             if r.returncode == 3:
                 log("3D game boxes need Pillow, which this system doesn't have: flat covers are used")
             elif r.returncode != 0:
                 log(f"3D box for {gid} failed: {r.stderr.strip()[-300:]}")
-        have_box = os.path.exists(box)
-    if not want_3d and os.path.exists(box):
-        os.remove(box)
-    rel = lambda p: "./images/" + os.path.basename(p)
-    image = rel(box) if have_box else (rel(cover) if have_cover else "")
-    return image, rel(cover) if have_cover else "", rel(hero) if have_hero else ""
+        box = box if os.path.exists(box) else ""
+    keep = {os.path.basename(p) for p in (cover, poster, hero, logo, box) if p}
+    for name in os.listdir(IMAGES):
+        if name.startswith(gid + "-") and name not in keep:
+            try:
+                os.remove(os.path.join(IMAGES, name))
+            except OSError:
+                pass
+    return rel(box or cover), rel(cover), rel(hero), rel(logo)
 
 
-def entry_xml(g, filename, image, thumb, fanart):
-    title = g.get("title") or "Game"
-    lines = [
-        "  <game>",
-        f"    <path>./{escape(filename)}</path>",
-        f"    <name>{escape(title)}</name>",
-        f"    <desc>{escape(title)}, installed with Nexus Launcher from the Microsoft Store. "
-        "Hold View + Menu for 2 seconds to close it.</desc>",
-    ]
-    if image:
-        lines.append(f"    <image>{escape(image)}</image>")
-    if thumb:
-        lines.append(f"    <thumbnail>{escape(thumb)}</thumbnail>")
-    if fanart:
-        lines.append(f"    <fanart>{escape(fanart)}</fanart>")
-    if g.get("publisher"):
-        lines.append(f"    <publisher>{escape(str(g['publisher']))}</publisher>")
-    lines += ["    <genre>PC Game</genre>", f"    <!-- xboxpc-game {g['id']} -->", "  </game>"]
+def entry_xml(g, d, filename, image, thumb, fanart, marquee):
+    title = g.get("title") or d.get("title") or "Game"
+    desc = d.get("desc") or f"{title}, installed with Nexus Launcher from the Microsoft Store."
+    if d.get("label"):
+        desc += f"\n\nRated {d['label']}."
+    lines = ["  <game>", f"    <path>./{escape(filename)}</path>", f"    <name>{escape(title)}</name>",
+             f"    <desc>{escape(desc)}</desc>"]
+    for tag, value in (("image", image), ("thumbnail", thumb), ("fanart", fanart), ("marquee", marquee),
+                       ("releasedate", d.get("released")), ("developer", d.get("developer")),
+                       ("publisher", d.get("publisher") or g.get("publisher")), ("genre", d.get("genre") or "PC Game"),
+                       ("rating", d.get("rating"))):
+        if value:
+            lines.append(f"    <{tag}>{escape(str(value))}</{tag}>")
+    if d.get("age") is not None and d["age"] <= KIDS_AGE:
+        lines.append("    <kidgame>true</kidgame>")
+    lines += [f"    <!-- xboxpc-game {g['id']} -->", "  </game>"]
     return "\n".join(lines) + "\n"
 
 
@@ -229,6 +363,8 @@ def sync(force_off=False):
         games = [g for g in games if g["id"] not in c["hidden"]]
     changed = False
     wanted, entries, used = {}, [], set()
+    sids = sorted({str(g.get("storeId", "")).upper() for g in games if STORE_ID.match(str(g.get("storeId", "")).upper())})
+    store = catalog(sids) if sids else {}
     for g in sorted(games, key=lambda g: (g.get("title") or "").lower()):
         base = safe_name(g.get("title") or g["id"])
         filename = base + ".xboxpc"
@@ -244,7 +380,8 @@ def sync(force_off=False):
             with open(p, "w", encoding="utf-8") as f:
                 f.write(content)
             changed = True
-        entries.append(entry_xml(g, filename, *art_for(g, c["game_list_3d"])))
+        d = store.get(str(g.get("storeId", "")).upper(), {})
+        entries.append(entry_xml(g, d, filename, *art_for(g, d, c["game_list_3d"])))
     # our files for games that are gone (uninstalled, unpicked, list off)
     keep_ids = set(wanted.values())
     for filename, gid in list(ours.items()):
@@ -254,10 +391,9 @@ def sync(force_off=False):
                 os.remove(p)
                 changed = True
             if gid not in keep_ids:
-                for suffix in ("-cover.jpg", "-hero.jpg", "-box3d.png"):
-                    a = os.path.join(IMAGES, gid + suffix)
-                    if os.path.exists(a):
-                        os.remove(a)
+                for name in os.listdir(IMAGES):
+                    if name.startswith(gid + "-"):
+                        os.remove(os.path.join(IMAGES, name))
     if write_gamelist(entries, set(ours) | set(wanted)):
         changed = True
     save_json(STATE, {"files": wanted})

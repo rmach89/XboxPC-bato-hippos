@@ -32,6 +32,14 @@ if [ -n "$GAME_ID" ] && ! printf '%s' "$GAME_ID" | grep -qE '^[a-f0-9]{16}$'; th
 fi
 [ -n "$GAME_ID" ] && echo "game from Batocera's list: $GAME_ID ($(basename "$2"))"
 
+# how to get out again, as a pop-up while Nexus Launcher starts
+# (EmulationStation's own notification; config.json "exit_tip": false hides it)
+if ! grep -q '"exit_tip": *false' "$FILES/config.json" 2>/dev/null; then
+    TIP="Hold View + Menu (or Guide + Menu) for 2 seconds to close"
+    [ -n "$GAME_ID" ] && TIP="$TIP the game and Nexus Launcher" || TIP="$TIP Nexus Launcher"
+    setsid curl -s -m 3 -X POST --data-binary "$TIP" http://127.0.0.1:1234/notify < /dev/null > /dev/null 2>&1 &
+fi
+
 # Nexus Launcher itself: downloaded on install, or now if that didn't happen
 if [ ! -x "$APP" ]; then
     echo "Nexus Launcher isn't downloaded yet: downloading it now"

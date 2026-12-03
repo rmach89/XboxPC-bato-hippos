@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- Game details from the Microsoft Store catalog (the one Xbox Cloud Gaming uses): description, developer, publisher, release date, genre, user rating and age rating, with kid-friendly games marked. In Batocera's language; cached for a week.
+- Store pictures: the box art, the tall cover for the 3D boxes, the banner as fanart and the game's logo as marquee. Pictures update when the Store's change.
+- The "hold View + Menu" tip is now a pop-up when Nexus Launcher or a game starts, not part of every description (`"exit_tip": false` hides it).
+
 ## 0.2.6
 
 - 3D game boxes are on by default, since there's no settings screen to turn them on. Existing installs are switched on once when updating; set `"game_list_3d": false` in config.json for flat covers.
