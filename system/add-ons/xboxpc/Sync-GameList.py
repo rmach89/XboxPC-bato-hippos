@@ -261,6 +261,9 @@ def catalog(store_ids):
     return {i: cache[i]["details"] for i in store_ids if isinstance(cache.get(i), dict)}
 
 
+BOX_STYLE = "2"   # changes when the case's look changes, so boxes are redrawn once
+
+
 def art_file(gid, kind, url):
     """images/<id>-<kind>-<url hash>.jpg: a new picture when the Store's changes."""
     tag = hashlib.sha1(url.encode()).hexdigest()[:8] if url else "x"
@@ -287,7 +290,7 @@ def art_for(g, d, want_3d):
     logo = get_art("logo", d.get("logo"))
     box = ""
     if want_3d and poster:
-        box = os.path.join(IMAGES, f"{gid}-box3d-{os.path.basename(poster).rsplit('-', 1)[-1].split('.')[0]}.png")
+        box = os.path.join(IMAGES, f"{gid}-box3d{BOX_STYLE}-{os.path.basename(poster).rsplit('-', 1)[-1].split('.')[0]}.png")
         if not os.path.exists(box):
             r = subprocess.run([sys.executable, os.path.join(FILES, "gamebox3d.py"), poster,
                                 d.get("title") or g.get("title", ""), box], capture_output=True, text=True, timeout=120)

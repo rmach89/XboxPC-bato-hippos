@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2
+
+- 3D boxes keep the top of the cover, where titles and logos usually are; a cover taller than the box front is trimmed at the bottom instead of evenly. Existing boxes are redrawn once.
+
 ## 0.3.1
 
 - Nothing is copied into Batocera's system area any more: the F1 shortcuts and the carousel logo and background in system themes are symlinks to the files in /userdata, put back at every boot by the xboxpc service (no batocera-save-overlay). Themes in /userdata still get copies.

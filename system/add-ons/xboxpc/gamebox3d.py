@@ -70,7 +70,9 @@ def make(cover_path, title, out_path):
     cw, ch = FW - 2 * MARGIN, FH - HB - LINE - 2 * MARGIN
     scale = max(cw / cover.width, ch / cover.height)
     c = cover.resize((max(cw, int(cover.width * scale)), max(ch, int(cover.height * scale))), Image.LANCZOS)
-    left, top = (c.width - cw) // 2, (c.height - ch) // 2
+    # a cover taller than the front loses its bottom, not its top, where
+    # titles and logos usually are; a wider one is trimmed evenly at the sides
+    left, top = (c.width - cw) // 2, 0
     front.paste(c.crop((left, top, left + cw, top + ch)), (MARGIN, HB + LINE + MARGIN))
     fd.rectangle([MARGIN, HB + LINE + MARGIN, FW - MARGIN - 1, FH - MARGIN - 1], outline=(30, 30, 32), width=2)
 
