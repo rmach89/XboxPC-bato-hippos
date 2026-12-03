@@ -270,7 +270,7 @@ def catalog(store_ids):
     return {i: cache[i]["details"] for i in store_ids if isinstance(cache.get(i), dict)}
 
 
-BOX_STYLE = "2"   # changes when the case's look changes, so boxes are redrawn once
+BOX_STYLE = "3"   # changes when the case's look changes, so boxes are redrawn once
 
 
 def art_file(gid, kind, url):

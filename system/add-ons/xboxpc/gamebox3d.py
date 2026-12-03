@@ -16,8 +16,10 @@ import sys
 
 FILES = os.environ.get("XBOXPC_HOME", "/userdata/system/add-ons/xboxpc")
 GREEN = (16, 124, 16)
-FW, FH, SW = 600, 850, 86     # front width/height, spine width
-HB, LINE, MARGIN = 78, 6, 10  # header height, green line, cover frame
+HB, LINE, MARGIN = 96, 6, 6   # header height, green line, cover frame
+FW, SW = 600, 86               # front width, spine width
+# the front fits Microsoft's tall covers (2:3) exactly, so the whole cover shows
+FH = HB + LINE + 2 * MARGIN + round((FW - 2 * MARGIN) * 3 / 2)
 
 
 def font(size):
@@ -77,13 +79,15 @@ def make(cover_path, title, out_path):
     fd.rectangle([MARGIN, HB + LINE + MARGIN, FW - MARGIN - 1, FH - MARGIN - 1], outline=(30, 30, 32), width=2)
 
     # spine, drawn lying down, then stood up: stacked logo upright at the top
+    # the spine lies along x here (x = top to bottom once stood up): a header
+    # as tall as the front's, the green line at the same height, then the name
     sp = Image.new("RGB", (FH, SW), (10, 10, 11))
     sd = ImageDraw.Draw(sp)
     mark = stacked.rotate(90, expand=True)
-    mark.thumbnail((200, SW - 22), Image.LANCZOS)
-    sp.paste(mark, (18, (SW - mark.height) // 2), mark)
-    divider = 18 + mark.width + 18
-    sd.rectangle([divider, 8, divider + 4, SW - 8], fill=GREEN)
+    mark.thumbnail((HB - 16, SW - 18), Image.LANCZOS)
+    sp.paste(mark, ((HB - mark.width) // 2, (SW - mark.height) // 2), mark)
+    sd.rectangle([HB, 0, HB + LINE - 1, SW], fill=GREEN)
+    divider = HB + LINE
     name = " ".join("  ".join(title.upper().split()))
     f = font(30)
     room = FH - divider - 48
@@ -93,12 +97,13 @@ def make(cover_path, title, out_path):
         while name and sd.textlength(name + "…", font=f) > room:
             name = name[:-1]
         name = name.rstrip() + "…"
-    sd.text((divider + 30, SW / 2), name, font=f, fill=(235, 235, 235), anchor="lm")
+    sd.text((divider + 34, SW / 2), name, font=f, fill=(235, 235, 235), anchor="lm")
     spine = sp.rotate(-90, expand=True)
 
-    CW, CH = 900, 1180
-    FQ = [(250, 70), (800, 125), (800, 1005), (250, 1070)]
-    SQ = [(150, 100), (250, 70), (250, 1070), (150, 1035)]
+    H = FH * 1000 / 850                      # the front's left edge on the canvas
+    CW, CH = 900, int(70 + H + 110)
+    FQ = [(250, 70), (800, 125), (800, 125 + H * 0.88), (250, 70 + H)]
+    SQ = [(150, 100), (250, 70), (250, 70 + H), (150, 100 + H * 0.935)]
 
     def warp(im, quad):
         w, h = im.size
@@ -107,7 +112,8 @@ def make(cover_path, title, out_path):
 
     canvas = Image.new("RGBA", (CW, CH))
     shadow = Image.new("L", (CW, CH))
-    ImageDraw.Draw(shadow).polygon([(150, 1035), (250, 1070), (800, 1005), (860, 1040), (300, 1110)], fill=150)
+    b = 70 + H
+    ImageDraw.Draw(shadow).polygon([(150, b - 35), (250, b), (800, 125 + H * 0.88), (860, b - 30), (300, b + 40)], fill=150)
     shadow = shadow.filter(ImageFilter.GaussianBlur(22))
     canvas.paste(Image.new("RGBA", (CW, CH), (0, 0, 0, 255)), (0, 0), shadow)
     s = warp(spine, SQ)
@@ -129,7 +135,7 @@ def make(cover_path, title, out_path):
     gloss = gloss.filter(ImageFilter.GaussianBlur(6))
     gloss = ImageChops.multiply(gloss, fr.split()[3])
     canvas.alpha_composite(Image.merge("RGBA", (Image.new("L", (CW, CH), 255),) * 3 + (gloss,)))
-    ImageDraw.Draw(canvas).line([(250, 70), (250, 1070)], fill=(70, 70, 75, 255), width=2)
+    ImageDraw.Draw(canvas).line([(250, 70), (250, 70 + H)], fill=(70, 70, 75, 255), width=2)
 
     canvas = canvas.resize((CW * 2 // 3, CH * 2 // 3), Image.LANCZOS)
     tmp = out_path + ".tmp.png"

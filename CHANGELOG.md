@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.9
+
+- 3D boxes: the spine has a header as tall as the front's, with the stacked logo in it, so the green line runs straight across the spine and front and meets at the corner.
+- 3D boxes show the whole cover: the front has the same 2:3 shape as Microsoft's tall covers, so nothing is cut off. Existing boxes are redrawn once.
+
 ## 0.3.8
 
 - Fixes losing the mouse (unclickable dialogs) on HippOS and Batocera: Nexus Launcher is a Wayland window again, not an Xwayland one, and Esc is no longer grabbed at all. Holding Esc is now noticed from the keyboard's state; only F8 is taken over.
