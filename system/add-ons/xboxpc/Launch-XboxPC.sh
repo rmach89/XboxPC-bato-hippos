@@ -194,6 +194,9 @@ HELPER_PID=$!
 wait "$NEXUS_PID"
 echo "$(date): Nexus Launcher exited with code $?"
 kill "$HELPER_PID" 2>/dev/null
+# anything Nexus Launcher left running (its account service, a game's Wine)
+# would keep EmulationStation waiting: close it
+XBOXPC_HOME="$FILES" python3 "$FILES/xboxpc-helper.py" --cleanup
 stop_store
 [ -n "$HOTKEYS" ] && hippos-hotkeys --default-context >/dev/null 2>&1
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Xbox PC's controller helper. Runs while Nexus Launcher is open.
 
-  Hold View + Menu (Share/Create + Options, Select + Start)
-      for exit_hold_seconds (2): closes the game and Nexus Launcher, and
-      EmulationStation comes back.
+  Hold View + Menu (Share/Create + Options, Select + Start), or
+  Guide + Menu (Batocera's hotkey + Start), for exit_hold_seconds (2):
+      closes the game and Nexus Launcher, and EmulationStation comes back.
   Hold LB + RB + LT + RT (L1 + R1 + L2 + R2) for add_hold_seconds (1),
   or press F8 on a keyboard:
       adds or removes the game you're playing in Batocera's Xbox PC list
@@ -98,9 +98,10 @@ def session_pids(nexus_pid):
     return [p for p in found if p not in me and p > 1]
 
 
-def close_everything(nexus_pid):
+def close_everything(nexus_pid, quiet=False):
     pids = session_pids(nexus_pid)
-    log(f"View + Menu held: closing Nexus Launcher and the game ({len(pids)} processes)")
+    if not quiet:
+        log(f"exit combo held: closing Nexus Launcher and the game ({len(pids)} processes)")
     for p in pids:
         try:
             os.kill(p, signal.SIGTERM)
@@ -142,6 +143,12 @@ def main():
             nexus_pid = int(args[i + 1])
         elif a == "--game" and i + 1 < len(args):
             game_id = args[i + 1]
+    if "--cleanup" in args:
+        left = session_pids(nexus_pid or -1)
+        if left:
+            log(f"after exit: closing {len(left)} process(es) Nexus Launcher left running")
+            close_everything(nexus_pid or -1, quiet=True)
+        return 0
     if not nexus_pid:
         print(__doc__)
         return 2
@@ -171,6 +178,8 @@ def main():
             keys = set(caps.get(e.EV_KEY, []))
             if e.BTN_START in keys or e.BTN_SELECT in keys:
                 pads[path] = d
+                log(f"controller: {d.name} ({path}); View {'yes' if e.BTN_SELECT in keys else 'no'}, "
+                    f"Menu {'yes' if e.BTN_START in keys else 'no'}, Guide {'yes' if e.BTN_MODE in keys else 'no'}")
                 state[path] = set()
                 t = {}
                 for code, info in caps.get(e.EV_ABS, []):
@@ -197,6 +206,8 @@ def main():
         return any(names <= btns for btns in state.values())
 
     EXIT = {e.BTN_SELECT, e.BTN_START}
+    EXIT2 = {e.BTN_MODE, e.BTN_START}   # Batocera's own hotkey + Start
+    seen = set()
     ADD = {e.BTN_TL, e.BTN_TR, "LT", "RT"}
     log(f"listening (exit: View + Menu {s['exit_hold_seconds']}s; add/remove: LB+RB+LT+RT {s['add_hold_seconds']}s or F8)"
         + (f"; game {game_id}" if game_id else ""))
@@ -226,6 +237,9 @@ def main():
                     continue
                 btns = state.setdefault(d.path, set())
                 if ev.type == e.EV_KEY:
+                    if ev.value == 1 and ev.code in (e.BTN_SELECT, e.BTN_START, e.BTN_MODE) and ev.code not in seen:
+                        seen.add(ev.code)
+                        log("first press of " + {e.BTN_SELECT: "View", e.BTN_START: "Menu", e.BTN_MODE: "Guide"}[ev.code])
                     name = {e.BTN_TL2: "LT", e.BTN_TR2: "RT"}.get(ev.code, ev.code)
                     (btns.add if ev.value else btns.discard)(name)
                 elif ev.type == e.EV_ABS and ev.code in triggers.get(d.path, {}):
@@ -233,7 +247,7 @@ def main():
                     (btns.add if ev.value > triggers[d.path][ev.code] else btns.discard)(name)
         now = time.time()
         for combo, buttons, hold in (("exit", EXIT, s["exit_hold_seconds"]), ("add", ADD, s["add_hold_seconds"])):
-            if pressed_any(buttons):
+            if pressed_any(buttons) or (combo == "exit" and pressed_any(EXIT2)):
                 if held_since[combo] is None:
                     held_since[combo] = now
                 elif not fired[combo] and now - held_since[combo] >= hold:

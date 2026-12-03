@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2
+
+- Guide + Menu (Batocera's hotkey + Start) now also closes Nexus Launcher and the game, next to View + Menu.
+- After Nexus Launcher exits, anything it left running (its account service, a game's Wine) is closed, so EmulationStation isn't left waiting.
+- xboxpc.log names the controllers the helper sees and the first press of View, Menu and Guide, to track down exit problems.
+
 ## 0.2.1
 
 - Comes with its own carousel background: a neon motherboard with the author's own controller photo. A background in the share folder (`xboxpc-background.jpg`) still replaces it.
