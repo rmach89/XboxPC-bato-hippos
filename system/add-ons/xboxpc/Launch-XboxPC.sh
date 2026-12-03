@@ -163,10 +163,11 @@ ulimit -n 819200 2>/dev/null
 
 # Nexus Launcher saves your sign-in in a Secret Service password store,
 # found over a D-Bus session bus and checked with busctl. Batocera has none
-# of those, so Xbox PC brings its own: a private session bus, its password
-# store (xboxpc-keyring.py, saving to keyring/secrets.json) and, if the
-# system has no busctl, a stand-in for it. A desktop that already has a
-# password store (HippOS, for one) keeps using its own.
+# of those and HippOS has no password store, so Xbox PC brings its own
+# (xboxpc-keyring.py, saving to keyring/secrets.json), on the desktop's
+# session bus when there is one (HippOS) or a private one (Batocera), and a
+# busctl stand-in if the system has none. A system that does have a
+# password store keeps using it.
 export PATH
 command -v busctl >/dev/null 2>&1 || PATH="$FILES/bin:$PATH"
 BUSCTL=(busctl --user --json=short --auto-start=no --timeout=2s call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus)
@@ -179,9 +180,18 @@ BUS_PID=""; KEYRING_PID=""
 if system_store; then
     echo "Password store: the system's own (on $DBUS_SESSION_BUS_ADDRESS)"
 else
-    out="$(dbus-daemon --config-file="$FILES/dbus-session.conf" --fork --print-address=1 --print-pid=1 2>&1)"
-    addr="$(printf '%s\n' "$out" | sed -n 1p)"; BUS_PID="$(printf '%s\n' "$out" | sed -n 2p)"
-    if [ -n "$addr" ] && [ -n "$BUS_PID" ] && printf '%s' "$BUS_PID" | grep -qE '^[0-9]+$'; then
+    # a desktop's own session bus (HippOS has one) is kept, with the store
+    # added to it; only without one does Xbox PC start a private bus (Batocera)
+    if [ -n "$DBUS_SESSION_BUS_ADDRESS" ] && "${BUSCTL[@]}" GetId 2>/dev/null | grep -q '"type":"s"'; then
+        addr="$DBUS_SESSION_BUS_ADDRESS"; BUS_PID=""; BUS_KIND="the desktop's session bus"
+    else
+        out="$(dbus-daemon --config-file="$FILES/dbus-session.conf" --fork --print-address=1 --print-pid=1 2>&1)"
+        addr="$(printf '%s\n' "$out" | sed -n 1p)"; BUS_PID="$(printf '%s\n' "$out" | sed -n 2p)"
+        printf '%s' "$BUS_PID" | grep -qE '^[0-9]+$' || BUS_PID=""
+        [ -n "$BUS_PID" ] || addr=""
+        BUS_KIND="a private session bus"
+    fi
+    if [ -n "$addr" ]; then
         export DBUS_SESSION_BUS_ADDRESS="$addr"
         XBOXPC_HOME="$FILES" python3 "$FILES/xboxpc-keyring.py" &
         KEYRING_PID=$!
@@ -190,13 +200,12 @@ else
             sleep 0.2
         done
         if "${BUSCTL[@]}" NameHasOwner s org.freedesktop.secrets 2>/dev/null | grep -q true; then
-            echo "Password store: Xbox PC's own ($FILES/keyring), on a private session bus"
+            echo "Password store: Xbox PC's own ($FILES/keyring), on $BUS_KIND"
         else
             echo "Password store: Xbox PC's didn't start; see xboxpc-keyring.log. Sign-in can't be saved."
         fi
     else
-        echo "Couldn't start a D-Bus session bus ($out). Sign-in can't be saved."
-        BUS_PID=""
+        echo "Couldn't start a D-Bus session bus (${out:-no output}). Sign-in can't be saved."
     fi
 fi
 stop_store() {

@@ -85,7 +85,7 @@ Xbox PC comes with its own background (above). To use a different one, copy a 19
 
 ## Known risks
 
-- **Sign-in storage:** Nexus Launcher saves your sign-in in a Secret Service password store, which Batocera doesn't ship. Xbox PC brings its own (with a private D-Bus session bus and a busctl stand-in) and saves to `/userdata/system/add-ons/xboxpc/keyring/secrets.json`. That file is readable only by its owner, but there's no wallet password (Batocera has no login to unlock one with), so anyone who can read your Batocera's files could copy it. Delete it to forget your sign-in. Systems with their own password store keep using it.
+- **Sign-in storage:** Nexus Launcher saves your sign-in in a Secret Service password store, which neither Batocera nor HippOS ships. Xbox PC brings its own (on HippOS's session bus, or a private one on Batocera, plus a busctl stand-in where needed) and saves to `/userdata/system/add-ons/xboxpc/keyring/secrets.json`. That file is readable only by its owner, but there's no wallet password (Batocera has no login to unlock one with), so anyone who can read your Batocera's files could copy it. Delete it to forget your sign-in. Systems with their own password store keep using it.
 - **Passkeys:** if passkey sign-in hangs, Nexus Launcher's fallback needs Google Chrome. Sign in with your password or the Microsoft Authenticator app instead.
 - **Printing library:** Electron needs libcups, which Batocera lacks. Xbox PC brings a do-nothing stand-in (from Xbox Cloud Gaming), used only when the system has no real one.
 - **Root:** Batocera runs everything as root, so Nexus Launcher starts with `--no-sandbox`.
