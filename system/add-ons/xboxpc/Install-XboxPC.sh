@@ -148,7 +148,13 @@ theme_put() {   # theme_put <source> <destination>: backs up a theme's own file 
         mkdir -p "$(dirname "$FILES/theme-backups$dest")"
         cp -a "$dest" "$FILES/theme-backups$dest"
     fi
-    if cp -f "$src" "$dest" 2>/dev/null; then
+    # the system area (/usr) gets a link to the file in /userdata, put back at
+    # every boot by the xboxpc service; themes in /userdata get a copy
+    case "$dest" in
+        /usr/*) put() { ln -sfn "$src" "$dest"; } ;;
+        *)      put() { rm -f "$dest"; cp -f "$src" "$dest"; } ;;
+    esac
+    if put 2>/dev/null; then
         grep -qxF "$dest" "$FILES/theme-installed.txt" || echo "$dest" >> "$FILES/theme-installed.txt"
     else
         echo "Could not copy to $dest"
@@ -233,9 +239,9 @@ if [ "$OS" = hippos ]; then
         sed 's/;batocera\.linux;/;/' "$APPS/$f" > "$DESK_APPS/$f" && chmod 755 "$DESK_APPS/$f"
     done
     echo "Added \"Xbox PC\" and \"Xbox PC Uninstaller\" to the desktop's applications menu."
-elif mkdir -p "$SYSAPPS" 2>/dev/null && cp -f "$APPS/xboxpc.desktop" "$APPS/xboxpc-uninstall.desktop" "$SYSAPPS/" 2>/dev/null; then
-    chmod 755 "$SYSAPPS/xboxpc.desktop" "$SYSAPPS/xboxpc-uninstall.desktop"
-    echo "Added \"Xbox PC\" and \"Xbox PC Uninstaller\" to F1 > Applications."
+elif mkdir -p "$SYSAPPS" 2>/dev/null && ln -sfn "$APPS/xboxpc.desktop" "$SYSAPPS/xboxpc.desktop" 2>/dev/null \
+     && ln -sfn "$APPS/xboxpc-uninstall.desktop" "$SYSAPPS/xboxpc-uninstall.desktop" 2>/dev/null; then
+    echo "Added \"Xbox PC\" and \"Xbox PC Uninstaller\" to F1 > Applications (linked from $APPS)."
 fi
 rm -rf /userdata/system/.cache/menus
 

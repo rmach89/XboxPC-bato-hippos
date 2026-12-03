@@ -29,7 +29,8 @@ pairs() {
         case "$dest" in "$SYSTEM_AREA"*) ;; *) continue ;; esac   # themes in /userdata keep their copy anyway
         case "$(basename "$dest")" in
             xboxpc.png|xboxpc-w.png) src="$FILES/xboxpc.png" ;;
-            xboxpc.jpg)              src="$FILES/custom/xboxpc-background.jpg" ;;
+            xboxpc.jpg)              src="$FILES/custom/xboxpc-background.jpg"
+                                     [ -f "$src" ] || src="$FILES/xboxpc-background.jpg" ;;
             *) continue ;;
         esac
         [ -f "$src" ] && printf '%s\t%s\n' "$dest" "$src"

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1
+
+- Nothing is copied into Batocera's system area any more: the F1 shortcuts and the carousel logo and background in system themes are symlinks to the files in /userdata, put back at every boot by the xboxpc service (no batocera-save-overlay). Themes in /userdata still get copies.
+- The xboxpc service now links the bundled background too (it only linked your own before).
+
 ## 0.3.0
 
 - Game details from the Microsoft Store catalog (the one Xbox Cloud Gaming uses): description, developer, publisher, release date, genre, user rating and age rating, with kid-friendly games marked. In Batocera's language; cached for a week.

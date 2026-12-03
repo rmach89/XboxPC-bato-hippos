@@ -70,8 +70,8 @@ if [ "$OS" = batocera ]; then
     SYSAPPS=/usr/share/applications
     restored=0
     for f in xboxpc.desktop xboxpc-uninstall.desktop; do
-        if [ -f "$APPS/$f" ] && [ ! -f "$SYSAPPS/$f" ] && cp -f "$APPS/$f" "$SYSAPPS/$f" 2>/dev/null; then
-            chmod 755 "$SYSAPPS/$f"; restored=$((restored+1))
+        if [ -f "$APPS/$f" ] && [ ! -e "$SYSAPPS/$f" ] && ln -sfn "$APPS/$f" "$SYSAPPS/$f" 2>/dev/null; then
+            restored=$((restored+1))
         fi
     done
     [ "$restored" -gt 0 ] && { echo "Put back $restored F1 shortcut(s) after a Batocera update."; rm -rf /userdata/system/.cache/menus; }
