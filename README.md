@@ -130,6 +130,10 @@ tools/batocera-nexus-setup.sh       the original test script (Ports entry only)
 art/                                logos and the sample case
 ```
 
+## License
+
+[MIT](LICENSE). Bundled pieces keep their own licenses: jeepney (MIT, `system/add-ons/xboxpc/lib/python/jeepney/LICENSE`). Nexus Launcher isn't bundled; it's downloaded from its own releases and is under its own MIT license.
+
 ## Credits
 
 - [Nexus Launcher](https://github.com/domsvoboda/nexus-launcher) by domsvoboda (MIT), built on [Xodus](https://github.com/xodus-gaming/xodus).
