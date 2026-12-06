@@ -62,6 +62,9 @@ if [ -f "$FILES/theme-installed.txt" ]; then
 fi
 rm -rf "$FILES/theme-installed.txt" "$FILES/theme-backups"
 
+# Nexus Launcher's labwc window rule (Batocera's Wayland desktop)
+[ -f "$FILES/xboxpc-labwc.py" ] && python3 "$FILES/xboxpc-labwc.py" remove >/dev/null 2>&1
+
 # F1 shortcuts
 rm -f /userdata/system/.local/share/applications/xboxpc.desktop /userdata/system/.local/share/applications/xboxpc-uninstall.desktop \
       /usr/share/applications/xboxpc.desktop /usr/share/applications/xboxpc-uninstall.desktop \

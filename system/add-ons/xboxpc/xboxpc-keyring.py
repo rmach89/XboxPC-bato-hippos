@@ -25,7 +25,7 @@ import sys
 import time
 
 FILES = os.environ.get("XBOXPC_HOME", "/userdata/system/add-ons/xboxpc")
-sys.path.insert(0, os.path.join(FILES, "lib", "python"))
+sys.path.insert(0, os.path.join(FILES, "libs", "python"))
 from jeepney import DBusAddress, HeaderFields, MessageType, new_error, new_method_return  # noqa: E402
 from jeepney.bus_messages import message_bus  # noqa: E402
 from jeepney.io.blocking import open_dbus_connection  # noqa: E402

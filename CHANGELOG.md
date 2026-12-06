@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+Works alongside BUA (Batocera Unofficial Add-ons):
+- BUA links every add-on's `bin/` and `lib/` files into /usr/bin and /usr/lib. Xbox PC's folders are renamed (`standins/`, `libs/`) so its busctl stand-in never becomes the system's; updating removes the old folders and any links BUA made to them.
+- Only libcups is taken from BUA's shared libraries, never the whole `.dep` folder, whose Wayland and GTK libraries would override the system's for Nexus Launcher and every game. With BUA, the system usually has libcups already (BUA links it into /usr/lib).
+- On Batocera's Wayland desktop (labwc, Batocera 44+), Nexus Launcher gets a full-screen window rule like BUA's apps get, instead of opening as a small floating window. BUA's rules are left alone; uninstalling removes Xbox PC's.
+
 ## 0.3.10
 
 - The uninstaller's icon has the red trash-can badge, like Xbox Cloud Gaming's.

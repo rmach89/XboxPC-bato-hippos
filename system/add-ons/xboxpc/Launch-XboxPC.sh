@@ -111,18 +111,32 @@ case "$(uname -m)" in
     aarch64|arm64) LIBARCH=arm64 ;;
     *)             LIBARCH="$(uname -m)" ;;
 esac
+# Only libcups is added, never all of BUA's libraries: its .dep folder also
+# holds Wayland and GTK libraries that would override the system's for
+# Nexus Launcher and every game. BUA links its libcups into /usr/lib, so
+# with BUA the system usually has it already.
 BUA_DEP=/userdata/system/add-ons/.dep
-if [ -d "$BUA_DEP" ]; then
-    export LD_LIBRARY_PATH="$BUA_DEP${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-    echo "BUA found: using its libraries from $BUA_DEP"
-elif ! have_libcups; then
-    if [ -f "$FILES/lib/$LIBARCH/libcups.so.2" ]; then
-        export LD_LIBRARY_PATH="$FILES/lib/$LIBARCH${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-        echo "No libcups on this system: using the stand-in from $FILES/lib/$LIBARCH"
+BUA_CUPS="$BUA_DEP/libcups.so.2"
+[ "$LIBARCH" = arm64 ] && BUA_CUPS="$BUA_DEP/arm64/libcups.so.2"
+if have_libcups; then
+    :
+elif [ -f "$BUA_CUPS" ]; then
+    mkdir -p "$FILES/libs/bua-cups" && ln -sfn "$BUA_CUPS" "$FILES/libs/bua-cups/libcups.so.2"
+    export LD_LIBRARY_PATH="$FILES/libs/bua-cups${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    echo "No libcups on this system: using BUA's ($BUA_CUPS) only"
+else
+    if [ -f "$FILES/libs/$LIBARCH/libcups.so.2" ]; then
+        export LD_LIBRARY_PATH="$FILES/libs/$LIBARCH${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+        echo "No libcups on this system: using the stand-in from $FILES/libs/$LIBARCH"
     else
         echo "No libcups on this system and no stand-in for $LIBARCH: Nexus Launcher may not start"
     fi
 fi
+
+# Batocera's Wayland desktop (labwc, Batocera 44+) opens windows without a
+# rule as small floating ones: a rule makes Nexus Launcher full screen
+# (the same kind of rule BUA adds for its apps; BUA's own are kept)
+[ "$OS" = batocera ] && python3 "$FILES/xboxpc-labwc.py" apply
 
 # the screen: X11 on most Batocera PCs, Wayland on some devices
 if [ -z "$WAYLAND_DISPLAY" ] && [ -z "$DISPLAY" ]; then
@@ -167,7 +181,7 @@ ulimit -n 819200 2>/dev/null
 # busctl stand-in if the system has none. A system that does have a
 # password store keeps using it.
 export PATH
-command -v busctl >/dev/null 2>&1 || PATH="$FILES/bin:$PATH"
+command -v busctl >/dev/null 2>&1 || PATH="$FILES/standins:$PATH"
 BUSCTL=(busctl --user --json=short --auto-start=no --timeout=2s call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus)
 secrets_taken() {   # something owns, or can be started as, the password store
     "${BUSCTL[@]}" NameHasOwner s org.freedesktop.secrets 2>/dev/null | grep -q true && return 0

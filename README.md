@@ -85,6 +85,13 @@ Xbox PC comes with its own background (above). To use a different one, copy a 19
 | Launch Single Game | Asked during install | Off |
 | File owner | root | The HippOS user |
 
+## With BUA
+
+Xbox PC works alongside [BUA (Batocera Unofficial Add-ons)](https://github.com/batocera-unofficial-addons/batocera-unofficial-addons):
+- It has no `bin/` or `lib/` folder, so BUA's symlink manager doesn't link any of Xbox PC's files into the system.
+- It takes only `libcups.so.2` from BUA's shared libraries (`/userdata/system/add-ons/.dep`) when the system has none, never the whole folder.
+- On labwc (Batocera 44+), Nexus Launcher gets its own full-screen window rule, next to BUA's.
+
 ## Known risks
 
 - **Sign-in storage:** Nexus Launcher saves your sign-in in a Secret Service password store, which neither Batocera nor HippOS ships. Xbox PC brings its own (on HippOS's session bus, or a private one on Batocera, plus a busctl stand-in where needed) and saves to `/userdata/system/add-ons/xboxpc/keyring/secrets.json`. That file is readable only by its owner, but there's no wallet password (Batocera has no login to unlock one with), so anyone who can read your Batocera's files could copy it. Delete it to forget your sign-in. Systems with their own password store keep using it.
@@ -124,7 +131,8 @@ system/add-ons/xboxpc/              what gets installed
   xboxpc-helper.py                  controller combos
   Sync-GameList.py                  installed games -> Batocera's list
   gamebox3d.py                      3D game cases
-  xboxpc-keyring.py, bin/busctl     password store and busctl stand-in for sign-in
+  xboxpc-keyring.py, standins/busctl  password store and busctl stand-in for sign-in
+  xboxpc-labwc.py                   full-screen window rule on labwc
   Return-To-Carousel.py, launchsingle/   from Xbox Cloud Gaming for Batocera
 tools/batocera-nexus-setup.sh       the original test script (Ports entry only)
 art/                                logos and the sample case
@@ -132,11 +140,11 @@ art/                                logos and the sample case
 
 ## License
 
-[MIT](LICENSE). Bundled pieces keep their own licenses: jeepney (MIT, `system/add-ons/xboxpc/lib/python/jeepney/LICENSE`). Nexus Launcher isn't bundled; it's downloaded from its own releases and is under its own MIT license.
+[MIT](LICENSE). Bundled pieces keep their own licenses: jeepney (MIT, `system/add-ons/xboxpc/libs/python/jeepney/LICENSE`). Nexus Launcher isn't bundled; it's downloaded from its own releases and is under its own MIT license.
 
 ## Credits
 
 - [Nexus Launcher](https://github.com/domsvoboda/nexus-launcher) by domsvoboda (MIT), built on [Xodus](https://github.com/xodus-gaming/xodus).
-- [jeepney](https://gitlab.com/takluyver/jeepney) by Thomas Kluyver (MIT), bundled in `lib/python/jeepney` for the password store.
+- [jeepney](https://gitlab.com/takluyver/jeepney) by Thomas Kluyver (MIT), bundled in `libs/python/jeepney` for the password store.
 - Return to carousel and Launch Single Game from [Xbox Cloud Gaming for Batocera](https://github.com/rmach89/xcloud-batocera-hippos).
 - Not affiliated with Microsoft or Xbox. Xbox is a trademark of Microsoft. A valid game license is required.

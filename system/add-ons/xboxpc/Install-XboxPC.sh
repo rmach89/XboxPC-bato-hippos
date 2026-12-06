@@ -36,8 +36,8 @@ missing=""
 for f in VERSION config.json es_systems_xboxpc.cfg gamelist.xml xboxpc.png xboxpc-stacked.png xboxpc-icon.png \
          xboxpc-uninstall-icon.png Fetch-Nexus.sh Launch-XboxPC.sh xboxpc-helper.py Sync-GameList.py gamebox3d.py \
          Return-To-Carousel.py xboxpc-service.sh xboxpc-theme-art.sh uninstall.sh Uninstall-From-Menu.sh \
-         launchsingle/launchsingle-arm.sh launchsingle/launchsingle-launch.sh xboxpc-keyring.py bin/busctl \
-         dbus-session.conf lib/python/jeepney/__init__.py Setup-Runtime.py; do
+         launchsingle/launchsingle-arm.sh launchsingle/launchsingle-launch.sh xboxpc-keyring.py standins/busctl \
+         dbus-session.conf libs/python/jeepney/__init__.py Setup-Runtime.py xboxpc-labwc.py; do
     [ -s "$FILES/$f" ] || missing="$missing $f"
 done
 if [ -n "$missing" ]; then
@@ -45,6 +45,15 @@ if [ -n "$missing" ]; then
     exit 1
 fi
 mkdir -p "$ES" "$ROMS/images" "$FILES/custom" || { echo "Install failed: could not create folders."; exit 1; }
+
+# Before 0.4.0 Xbox PC had "bin" and "lib" folders. BUA links every add-on's
+# bin/ and lib/ files into /usr/bin and /usr/lib, which would have made the
+# busctl stand-in system-wide: remove those folders and any links BUA made.
+for old in "$FILES/bin/busctl:/usr/bin/busctl" "$FILES/lib/cups-stub.c:/usr/lib/cups-stub.c"; do
+    src="${old%%:*}"; link="${old#*:}"
+    [ -L "$link" ] && [ "$(readlink "$link")" = "$src" ] && rm -f "$link" && echo "Removed BUA's link $link to Xbox PC's old $src."
+done
+rm -rf "$FILES/bin" "$FILES/lib"
 
 # settings from older versions: 3D game boxes are on by default from
 # config_version 2 (there's no settings screen to turn them on), and new
@@ -63,13 +72,13 @@ if c.get("config_version", 1) < 2:
 CONFIG_EOF
 
 # Windows line endings from copying on a PC, then permissions
-chmod +x "$FILES"/lib/*/libcups.so.2 2>/dev/null
-for f in Setup-Runtime.py xboxpc-keyring.py bin/busctl dbus-session.conf es_systems_xboxpc.cfg gamelist.xml config.json Fetch-Nexus.sh Launch-XboxPC.sh xboxpc-helper.py Sync-GameList.py \
+chmod +x "$FILES"/libs/*/libcups.so.2 2>/dev/null
+for f in xboxpc-labwc.py Setup-Runtime.py xboxpc-keyring.py standins/busctl dbus-session.conf es_systems_xboxpc.cfg gamelist.xml config.json Fetch-Nexus.sh Launch-XboxPC.sh xboxpc-helper.py Sync-GameList.py \
          gamebox3d.py Return-To-Carousel.py xboxpc-service.sh xboxpc-theme-art.sh uninstall.sh Uninstall-From-Menu.sh \
          launchsingle/launchsingle-arm.sh launchsingle/launchsingle-launch.sh; do
     tr -d '\r' < "$FILES/$f" > "$FILES/$f.tmp" && mv "$FILES/$f.tmp" "$FILES/$f"
 done
-chmod +x "$FILES"/*.sh "$FILES"/*.py "$FILES/bin/busctl"
+chmod +x "$FILES"/*.sh "$FILES"/*.py "$FILES/standins/busctl"
 
 # --- Launch Single Game (optional; install.sh asks: XBOXPC_SINGLE_LAUNCH=yes/no) ---
 SINGLE="${XBOXPC_SINGLE_LAUNCH:-no}"
