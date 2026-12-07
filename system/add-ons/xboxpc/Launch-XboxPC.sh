@@ -10,9 +10,13 @@ APP="$FILES/nexus/Nexus-Launcher.AppImage"
 PROFILE="$FILES/profile"
 LOGDIR=/userdata/system/logs
 mkdir -p "$LOGDIR"
+# the launch before this one stays as xboxpc.log.1 (to compare F1 and ES)
+[ -f "$LOGDIR/xboxpc.log" ] && mv -f "$LOGDIR/xboxpc.log" "$LOGDIR/xboxpc.log.1"
 : > "$LOGDIR/xboxpc.log"
 exec >> "$LOGDIR/xboxpc.log" 2>&1
-echo "$(date): launching Xbox PC${1:+ ($*)}"
+FROM="F1 / desktop"; [ -n "$1" ] && FROM="EmulationStation ($*)"
+echo "$(date): launching Xbox PC $(cat "$FILES/VERSION" 2>/dev/null) from $FROM"
+echo "Started with: DISPLAY=${DISPLAY:-} WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-} XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-} PULSE_SERVER=${PULSE_SERVER:-} user=$(id -un)"
 OS=batocera
 [ -f "${XBOXPC_HIPPOS_VERSION:-/usr/share/hippos/version}" ] && OS=hippos
 
@@ -172,6 +176,22 @@ else
     echo "Screen: X11 ($DISPLAY)"
 fi
 ulimit -n 819200 2>/dev/null
+
+# sound: games play through PulseAudio's socket (PipeWire's, on Batocera).
+# Started from EmulationStation the session's runtime folder can be unset,
+# and then Wine finds no sound device: point it at the socket
+UID_NOW="$(id -u)"
+if [ -z "$XDG_RUNTIME_DIR" ] || [ ! -d "$XDG_RUNTIME_DIR" ]; then
+    for d in "/run/user/$UID_NOW" /var/run /run; do
+        if [ -S "$d/pipewire-0" ] || [ -S "$d/pulse/native" ]; then export XDG_RUNTIME_DIR="$d"; break; fi
+    done
+fi
+if [ -z "$PULSE_SERVER" ]; then
+    for sock in "${XDG_RUNTIME_DIR:-/nonexistent}/pulse/native" "/run/user/$UID_NOW/pulse/native" /var/run/pulse/native /run/pulse/native; do
+        if [ -S "$sock" ]; then export PULSE_SERVER="unix:$sock"; break; fi
+    done
+fi
+echo "Sound: ${PULSE_SERVER:-no PulseAudio socket found} (XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-unset})"
 
 # Nexus Launcher saves your sign-in in a Secret Service password store,
 # found over a D-Bus session bus and checked with busctl. Batocera has none

@@ -18,7 +18,7 @@ Adds an **Xbox PC** system to the Batocera and HippOS carousels (under Microsoft
 
   | Combo | Does |
   |---|---|
-  | Hold **View + Menu** or **Guide + Menu** for 2 s (Share/Create + Options, Select + Start) | Closes the game and Nexus Launcher |
+  | **Hotkey/Guide + Start**, or **View + Menu** (Share/Create + Options, Select + Start), held ½ s | Closes the game and Nexus Launcher, back to EmulationStation |
   | Hold **Esc** on a keyboard for 2 s | The same (a short Esc still goes to the game) |
   | Hold **LB + RB + LT + RT** for 1 s (L1 + R1 + L2 + R2), or **F8** | Adds or removes the game you're playing in the list |
 - **Launch Single Game** (optional, Batocera): picking Xbox PC opens Nexus Launcher straight away while it's the only entry, and closing it goes back to the carousel.
@@ -63,7 +63,8 @@ In `/userdata/system/add-ons/xboxpc/config.json` (also reachable over the networ
 |---|---|---|
 | `game_list` | `"all"` | `"all"` installed games, `"picked"` only games you add with the combo, or `"off"` |
 | `game_list_3d` | `true` | 3D game boxes; `false` for flat covers. Needs Pillow; without it, games keep flat covers |
-| `exit_hold_seconds` | `2` | How long to hold View + Menu |
+| `exit_hold_seconds` | `0.5` | How long to hold Hotkey/Guide + Start or View + Menu |
+| `esc_hold_seconds` | `2` | How long to hold Esc |
 | `add_hold_seconds` | `1` | How long to hold LB + RB + LT + RT |
 | `exit_tip` | `true` | A pop-up with the exit combo when Nexus Launcher or a game starts |
 | `close_after_game` | `true` | Closes Nexus Launcher when you quit a game started from Batocera's list (not while a download runs) |
@@ -91,6 +92,15 @@ Xbox PC works alongside [BUA (Batocera Unofficial Add-ons)](https://github.com/b
 - It has no `bin/` or `lib/` folder, so BUA's symlink manager doesn't link any of Xbox PC's files into the system.
 - It takes only `libcups.so.2` from BUA's shared libraries (`/userdata/system/add-ons/.dep`) when the system has none, never the whole folder.
 - On labwc (Batocera 44+), Nexus Launcher gets its own full-screen window rule, next to BUA's.
+- **Installing through BUA:** BUA's app script runs the install with `XBOXPC_BUA=1`:
+  ```sh
+  curl -fsSL https://raw.githubusercontent.com/rmach89/XboxPC-bato-hippos/main/install.sh | XBOXPC_BUA=1 XBOXPC_SINGLE_LAUNCH=no bash
+  ```
+  Then there's no *Xbox PC Uninstaller* in F1, since BUA handles removal; later updates remember it. BUA's uninstall script calls:
+  ```sh
+  bash /userdata/system/add-ons/xboxpc/uninstall.sh --yes          # keeps sign-in, settings and Nexus Launcher
+  bash /userdata/system/add-ons/xboxpc/uninstall.sh --yes --all    # removes them too (games are never deleted)
+  ```
 
 ## Known risks
 
@@ -103,7 +113,7 @@ Xbox PC works alongside [BUA (Batocera Unofficial Add-ons)](https://github.com/b
 
 ## Logs
 
-All in `/userdata/system/logs`: `xboxpc-install.log`, `xboxpc.log` (launches and the controller helper), `xboxpc-gamelist.log`. For account, library or download problems, use Nexus Launcher's own Settings > Nexus backend > Open backend diagnostic log.
+All in `/userdata/system/logs`: `xboxpc-install.log`, `xboxpc.log` (the last launch: where it was started from, screen, sound, password store, controller helper) and `xboxpc.log.1` (the launch before), `xboxpc-gamelist.log`. For account, library or download problems, use Nexus Launcher's own Settings > Nexus backend > Open backend diagnostic log.
 
 ## Uninstall
 

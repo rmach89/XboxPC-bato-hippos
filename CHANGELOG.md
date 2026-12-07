@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1
+
+- **Installed through BUA** (`XBOXPC_BUA=1`): no Xbox PC Uninstaller in F1, since BUA handles removal; remembered for later updates.
+- **Hotkey/Guide + Start exits at once** (held ½ s), like Batocera's emulators; View + Menu too. Holding Esc stays at 2 s. Existing settings are switched over once (settings version 3).
+- **Sound from EmulationStation:** when started from EmulationStation, the session's runtime folder can be missing, so Wine found no sound device. Xbox PC now points games at the PulseAudio/PipeWire socket.
+- xboxpc.log now says whether it was started from F1 or EmulationStation, the display, sound and runtime folder it got, and the launch before is kept as xboxpc.log.1.
+
 ## 0.4.0
 
 Works alongside BUA (Batocera Unofficial Add-ons):

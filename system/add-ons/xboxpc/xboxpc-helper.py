@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Xbox PC's controller helper. Runs while Nexus Launcher is open.
 
-  Hold View + Menu (Share/Create + Options, Select + Start), or
-  Guide + Menu (Batocera's hotkey + Start), for exit_hold_seconds (2):
+  Hotkey/Guide + Start (Batocera's own exit), or View + Menu (Share/Create
+  + Options, Select + Start), held for exit_hold_seconds (0.5):
       closes the game and Nexus Launcher, and EmulationStation comes back.
-  Hold Esc on a keyboard for exit_hold_seconds: the same (Esc still
+  Hold Esc on a keyboard for esc_hold_seconds (2): the same (Esc still
       reaches the game).
   Hold LB + RB + LT + RT (L1 + R1 + L2 + R2) for add_hold_seconds (1),
   or press F8 on a keyboard:
@@ -45,14 +45,14 @@ def log(msg):
 
 
 def settings():
-    s = {"exit_hold_seconds": 2.0, "add_hold_seconds": 1.0, "close_after_game": True}
+    s = {"exit_hold_seconds": 0.5, "esc_hold_seconds": 2.0, "add_hold_seconds": 1.0, "close_after_game": True}
     try:
         with open(os.path.join(FILES, "config.json"), encoding="utf-8") as f:
             c = json.load(f)
         if isinstance(c.get("close_after_game"), bool):
             s["close_after_game"] = c["close_after_game"]
-        for k in ("exit_hold_seconds", "add_hold_seconds"):
-            if isinstance(c.get(k), (int, float)) and not isinstance(c.get(k), bool) and 0.3 <= c[k] <= 10:
+        for k in ("exit_hold_seconds", "esc_hold_seconds", "add_hold_seconds"):
+            if isinstance(c.get(k), (int, float)) and not isinstance(c.get(k), bool) and 0.1 <= c[k] <= 10:
                 s[k] = float(c[k])
     except Exception:
         pass
@@ -394,7 +394,7 @@ def main():
         log("python-evdev isn't available: the View + Menu exit and the add/remove combo are off")
         s = settings()
         watch = GameWatch(nexus_pid, game_id, s["close_after_game"])
-        xk = XKeyState(nexus_pid, game_id, s["exit_hold_seconds"])
+        xk = XKeyState(nexus_pid, game_id, s["esc_hold_seconds"])
         while os.path.exists(f"/proc/{nexus_pid}"):
             if watch.poll():
                 return 0
@@ -404,7 +404,7 @@ def main():
         return 0
     s = settings()
     watch = GameWatch(nexus_pid, game_id, s["close_after_game"])
-    xk = XKeyState(nexus_pid, game_id, s["exit_hold_seconds"])
+    xk = XKeyState(nexus_pid, game_id, s["esc_hold_seconds"])
     pads, keyboards = {}, {}
     last_scan = 0.0
     held_since = {"exit": None, "add": None}
@@ -455,7 +455,7 @@ def main():
     EXIT2 = {e.BTN_MODE, e.BTN_START}   # Batocera's own hotkey + Start
     seen = set()
     ADD = {e.BTN_TL, e.BTN_TR, "LT", "RT"}
-    log(f"listening (exit: View + Menu {s['exit_hold_seconds']}s; add/remove: LB+RB+LT+RT {s['add_hold_seconds']}s or F8)"
+    log(f"listening (exit: Hotkey/Guide + Start or View + Menu {s['exit_hold_seconds']}s, Esc {s['esc_hold_seconds']}s; add/remove: LB+RB+LT+RT {s['add_hold_seconds']}s or F8)"
         + (f"; game {game_id}" if game_id else ""))
     while os.path.exists(f"/proc/{nexus_pid}"):
         if watch.poll():

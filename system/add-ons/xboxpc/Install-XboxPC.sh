@@ -62,13 +62,23 @@ python3 -I - "$FILES/config.json" <<'CONFIG_EOF' || echo "Note: couldn't update 
 import json, sys
 p = sys.argv[1]
 c = json.load(open(p, encoding="utf-8"))
+changed = False
 if c.get("config_version", 1) < 2:
     c["game_list_3d"] = True
     c.setdefault("close_after_game", True)
     c["config_version"] = 2
+    changed = True
+if c.get("config_version", 1) < 3:
+    # Hotkey + Start exits at once, like Batocera's emulators; Esc keeps its hold
+    if c.get("exit_hold_seconds", 2) == 2:
+        c["exit_hold_seconds"] = 0.5
+    c.setdefault("esc_hold_seconds", 2)
+    c["config_version"] = 3
+    changed = True
+if changed:
     with open(p, "w", encoding="utf-8") as f:
         f.write(json.dumps(c, indent=2) + "\n")
-    print("Updated config.json: 3D game boxes on (set \"game_list_3d\": false for flat covers).")
+    print(f"Updated config.json to settings version {c['config_version']} (your other choices are kept).")
 CONFIG_EOF
 
 # Windows line endings from copying on a PC, then permissions
@@ -237,6 +247,14 @@ Icon=$FILES/xboxpc-icon.png
 Terminal=false
 Categories=Game;batocera.linux;
 DESKTOP_EOF
+# Installed through BUA (XBOXPC_BUA=1, remembered for later updates): BUA
+# handles uninstalling, so there's no uninstaller shortcut of our own
+[ "${XBOXPC_BUA:-}" = 1 ] && touch "$FILES/installed-by-bua"
+if [ -f "$FILES/installed-by-bua" ]; then
+    rm -f "$APPS/xboxpc-uninstall.desktop" "$DESK_APPS/xboxpc-uninstall.desktop"
+    [ -L "$SYSAPPS/xboxpc-uninstall.desktop" ] && rm -f "$SYSAPPS/xboxpc-uninstall.desktop"
+    echo "Installed through BUA: no Xbox PC Uninstaller shortcut (uninstall from BUA)."
+else
 cat > "$APPS/xboxpc-uninstall.desktop" <<DESKTOP_EOF
 [Desktop Entry]
 Version=1.0
@@ -248,15 +266,17 @@ Icon=$FILES/xboxpc-uninstall-icon.png
 Terminal=false
 Categories=Utility;batocera.linux;
 DESKTOP_EOF
-chmod 755 "$APPS/xboxpc.desktop" "$APPS/xboxpc-uninstall.desktop"
+fi
+chmod 755 "$APPS"/xboxpc*.desktop
 if [ "$OS" = hippos ]; then
     mkdir -p "$DESK_APPS"
     for f in xboxpc.desktop xboxpc-uninstall.desktop; do
+        [ -f "$APPS/$f" ] || continue
         sed 's/;batocera\.linux;/;/' "$APPS/$f" > "$DESK_APPS/$f" && chmod 755 "$DESK_APPS/$f"
     done
     echo "Added \"Xbox PC\" and \"Xbox PC Uninstaller\" to the desktop's applications menu."
 elif mkdir -p "$SYSAPPS" 2>/dev/null && ln -sfn "$APPS/xboxpc.desktop" "$SYSAPPS/xboxpc.desktop" 2>/dev/null \
-     && ln -sfn "$APPS/xboxpc-uninstall.desktop" "$SYSAPPS/xboxpc-uninstall.desktop" 2>/dev/null; then
+     && { [ ! -f "$APPS/xboxpc-uninstall.desktop" ] || ln -sfn "$APPS/xboxpc-uninstall.desktop" "$SYSAPPS/xboxpc-uninstall.desktop" 2>/dev/null; }; then
     echo "Added \"Xbox PC\" and \"Xbox PC Uninstaller\" to F1 > Applications (linked from $APPS)."
 fi
 rm -rf /userdata/system/.cache/menus

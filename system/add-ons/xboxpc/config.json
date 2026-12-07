@@ -1,14 +1,15 @@
 {
-  "_help": "Settings for Xbox PC. Edit and save; the next launch uses them. game_list: \"all\" (every installed game), \"picked\" (only games you add with LB+RB+LT+RT or F8) or \"off\". game_list_3d: true (default) for 3D game boxes, false for flat covers. exit_hold_seconds: how long to hold View+Menu to close Nexus Launcher and the game. exit_tip: false hides the how-to-exit pop-up shown when Nexus Launcher starts. close_after_game: true closes Nexus Launcher when a game started from Batocera's list is closed (not while a download runs). If this file has a mistake, the defaults are used and /userdata/system/logs/xboxpc.log says so.",
-  "config_version": 2,
+  "_help": "Settings for Xbox PC. Edit and save; the next launch uses them. game_list: \"all\" (every installed game), \"picked\" (only games you add with LB+RB+LT+RT or F8) or \"off\". game_list_3d: true (default) for 3D game boxes, false for flat covers. exit_hold_seconds: how long to hold Hotkey/Guide + Start or View + Menu to close Nexus Launcher and the game (0.5). esc_hold_seconds: the same for holding Esc on a keyboard (2). exit_tip: false hides the how-to-exit pop-up shown when Nexus Launcher starts. close_after_game: true closes Nexus Launcher when a game started from Batocera's list is closed (not while a download runs). If this file has a mistake, the defaults are used and /userdata/system/logs/xboxpc.log says so.",
+  "config_version": 3,
   "game_list": "all",
   "game_list_3d": true,
-  "exit_hold_seconds": 2,
+  "exit_hold_seconds": 0.5,
   "add_hold_seconds": 1,
   "close_after_game": true,
   "return_to_carousel": true,
   "return_to_carousel_delay": 0.3,
   "picked": [],
   "hidden": [],
-  "exit_tip": true
+  "exit_tip": true,
+  "esc_hold_seconds": 2
 }
