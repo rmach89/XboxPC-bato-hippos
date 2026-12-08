@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.2
+
+- **Games crashing when Nexus Launcher is opened from F1** (`vkEndCommandBuffer Exception 0xc0000005`), while the same game ran from EmulationStation. Each launch from EmulationStation now saves its environment, and a launch from F1 takes the screen and graphics settings from it (display, Vulkan/Mesa/NVIDIA, Wine/Proton, library paths), so games start the same way from both. xboxpc.log lists every setting it changed. Open Xbox PC from EmulationStation once after updating so there is something to match. Off with `"match_es_environment": false` in config.json.
+
 ## 0.4.1
 
 - **Installed through BUA** (`XBOXPC_BUA=1`): no Xbox PC Uninstaller in F1, since BUA handles removal; remembered for later updates.

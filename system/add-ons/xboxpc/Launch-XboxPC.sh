@@ -20,6 +20,54 @@ echo "Started with: DISPLAY=${DISPLAY:-} WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-} XD
 OS=batocera
 [ -f "${XBOXPC_HIPPOS_VERSION:-/usr/share/hippos/version}" ] && OS=hippos
 
+# Games run from EmulationStation but crashed in Vulkan when Nexus Launcher
+# was opened from F1: the only difference is the environment each one
+# passes on. EmulationStation's is saved at every launch from it; a launch
+# from F1 then takes the screen and graphics settings from it, so games see
+# the same as from EmulationStation (config.json "match_es_environment": false
+# turns this off). Batocera only: HippOS's desktop menu is a session of its own.
+ENV_ES="$FILES/env-from-es.json"
+if [ "$OS" = batocera ]; then
+    if [ "$1" = "--from-es" ]; then
+        (umask 077; python3 -I -c 'import json, os, sys; json.dump(dict(os.environ), open(sys.argv[1], "w"))' "$ENV_ES") \
+            && echo "Saved EmulationStation's environment for launches from F1"
+    elif [ -f "$ENV_ES" ] && ! grep -q '"match_es_environment": *false' "$FILES/config.json" 2>/dev/null; then
+        eval "$(python3 -I - "$ENV_ES" <<'ENV_EOF'
+import json, os, re, shlex, sys
+# the screen, the graphics driver (Vulkan/OpenGL/Mesa/NVIDIA), Wine/Proton
+# and the libraries they load; nothing else is touched
+KEEP = re.compile(r"^(DISPLAY|WAYLAND_DISPLAY|XAUTHORITY|XDG_RUNTIME_DIR|XDG_SESSION_TYPE"
+                  r"|LD_LIBRARY_PATH|LD_PRELOAD|DRI_PRIME|GDK_BACKEND|QT_QPA_PLATFORM"
+                  r"|(VK|MESA|DXVK|VKD3D|PROTON|WINE|__GL|__NV|__VK|LIBGL|GBM|EGL|SDL|RADV|ANV|AMD|NV|ENABLE|DISABLE)_\w*)$")
+try:
+    es = json.load(open(sys.argv[1]))
+except Exception as e:
+    print("echo " + shlex.quote(f"Couldn't read EmulationStation's saved environment ({e}); keeping F1's"))
+    sys.exit(0)
+changes = []
+for k in sorted(set(es) | set(os.environ)):
+    if not KEEP.match(k):
+        continue
+    a, b = os.environ.get(k), es.get(k)
+    if a == b:
+        continue
+    if b is None:
+        print(f"unset {k}")
+        changes.append(f"  {k}: removed (was {a})")
+    else:
+        print(f"export {k}={shlex.quote(b)}")
+        changes.append(f"  {k}: {a if a is not None else '(unset)'} -> {b}")
+if changes:
+    print("echo " + shlex.quote("Started from F1: using EmulationStation's screen and graphics settings:\n" + "\n".join(changes)))
+else:
+    print("echo " + shlex.quote("Started from F1: screen and graphics settings already match EmulationStation's"))
+ENV_EOF
+)"
+    else
+        echo "Started from F1 before any launch from EmulationStation: no saved environment to match yet"
+    fi
+fi
+
 # which entry: Nexus Launcher itself, or one game
 GAME_ID=""
 if [ "$1" = "--from-es" ] && [ -f "$2" ]; then

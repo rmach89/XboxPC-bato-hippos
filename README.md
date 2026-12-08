@@ -67,6 +67,7 @@ In `/userdata/system/add-ons/xboxpc/config.json` (also reachable over the networ
 | `esc_hold_seconds` | `2` | How long to hold Esc |
 | `add_hold_seconds` | `1` | How long to hold LB + RB + LT + RT |
 | `exit_tip` | `true` | A pop-up with the exit combo when Nexus Launcher or a game starts |
+| `match_es_environment` | `true` | Batocera: opened from F1, Nexus Launcher and its games use the screen and graphics settings saved from the last EmulationStation launch |
 | `close_after_game` | `true` | Closes Nexus Launcher when you quit a game started from Batocera's list (not while a download runs) |
 | `return_to_carousel` | `true` | With Launch Single Game, go back to the carousel when Nexus Launcher closes |
 
