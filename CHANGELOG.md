@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.5
+
+- The GPU choice from 0.4.4 never happened: it stopped counting graphics chips at the one with the screen, so it saw only one. Fixed.
+
 ## 0.4.4
 
 - **Games crashing on their first frame on PCs with two graphics chips** (a graphics card plus the processor's own, e.g. Radeon RX 9060 XT + Ryzen 7000): games now use only the chip the screen is plugged into (`MESA_VK_DEVICE_SELECT`, `DRI_PRIME`), shown in xboxpc.log. `game_env` in config.json can still override it.

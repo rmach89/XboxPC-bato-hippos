@@ -241,8 +241,9 @@ for d in /sys/class/drm/card[0-9]; do
     [ -f "$d/device/vendor" ] || continue
     GPU_COUNT=$((GPU_COUNT+1))
     id="$(sed 's/^0x//' "$d/device/vendor"):$(sed 's/^0x//' "$d/device/device")"
-    if grep -qx connected "$d"-*/status 2>/dev/null; then
-        GPU_PICK="$id"; GPU_WHY="the screen is plugged into it"; break
+    # (keeps counting: every chip has to be counted, not just up to the first)
+    if [ -z "$GPU_PICK" ] && grep -qx connected "$d"-*/status 2>/dev/null; then
+        GPU_PICK="$id"; GPU_WHY="the screen is plugged into it"
     fi
 done
 if [ "$GPU_COUNT" -gt 1 ] && [ -z "$GPU_PICK" ]; then
