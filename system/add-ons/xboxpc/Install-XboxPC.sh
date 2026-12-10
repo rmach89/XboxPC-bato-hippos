@@ -34,7 +34,7 @@ fi
 
 missing=""
 for f in VERSION config.json es_systems_xboxpc.cfg gamelist.xml xboxpc.png xboxpc-stacked.png xboxpc-icon.png \
-         xboxpc-uninstall-icon.png Fetch-Nexus.sh Launch-XboxPC.sh xboxpc-helper.py Sync-GameList.py gamebox3d.py \
+         xboxpc-uninstall-icon.png Fetch-Nexus.sh Fetch-Mesa.sh Launch-XboxPC.sh xboxpc-helper.py Sync-GameList.py gamebox3d.py \
          Return-To-Carousel.py xboxpc-service.sh xboxpc-theme-art.sh uninstall.sh Uninstall-From-Menu.sh \
          launchsingle/launchsingle-arm.sh launchsingle/launchsingle-launch.sh xboxpc-keyring.py standins/busctl \
          dbus-session.conf libs/python/jeepney/__init__.py Setup-Runtime.py xboxpc-labwc.py; do
@@ -83,6 +83,20 @@ if c.get("config_version", 1) < 4:
     c["game_env"] = ge
     c["config_version"] = 4
     changed = True
+if c.get("config_version", 1) < 5:
+    # the crash tests (descriptor heap/buffer off, Proton's Wayland driver)
+    # didn't help: taken back out; games get Xbox PC's AMD driver instead
+    ge = c.get("game_env") if isinstance(c.get("game_env"), dict) else {}
+    if ge.get("VKD3D_DISABLE_EXTENSIONS") in ("VK_EXT_descriptor_heap", "VK_EXT_descriptor_heap,VK_EXT_descriptor_buffer"):
+        del ge["VKD3D_DISABLE_EXTENSIONS"]
+    if ge.get("PROTON_ENABLE_WAYLAND") == "1":
+        del ge["PROTON_ENABLE_WAYLAND"]
+    c["game_env"] = ge
+    c.setdefault("game_mesa", "auto")
+    # Retro Classics: crashes with Batocera 44's AMD driver
+    c.setdefault("mesa_games", ["15539133ef4e1d0d"])
+    c["config_version"] = 5
+    changed = True
 if changed:
     with open(p, "w", encoding="utf-8") as f:
         f.write(json.dumps(c, indent=2) + "\n")
@@ -91,7 +105,7 @@ CONFIG_EOF
 
 # Windows line endings from copying on a PC, then permissions
 chmod +x "$FILES"/libs/*/libcups.so.2 2>/dev/null
-for f in xboxpc-labwc.py Setup-Runtime.py xboxpc-keyring.py standins/busctl dbus-session.conf es_systems_xboxpc.cfg gamelist.xml config.json Fetch-Nexus.sh Launch-XboxPC.sh xboxpc-helper.py Sync-GameList.py \
+for f in xboxpc-labwc.py Setup-Runtime.py xboxpc-keyring.py standins/busctl dbus-session.conf es_systems_xboxpc.cfg gamelist.xml config.json Fetch-Nexus.sh Fetch-Mesa.sh Launch-XboxPC.sh xboxpc-helper.py Sync-GameList.py \
          gamebox3d.py Return-To-Carousel.py xboxpc-service.sh xboxpc-theme-art.sh uninstall.sh Uninstall-From-Menu.sh \
          launchsingle/launchsingle-arm.sh launchsingle/launchsingle-launch.sh; do
     tr -d '\r' < "$FILES/$f" > "$FILES/$f.tmp" && mv "$FILES/$f.tmp" "$FILES/$f"
@@ -239,6 +253,7 @@ for OLD in /userdata/system/.config/xodus-nexus /userdata/.config/xodus-nexus; d
 done
 mkdir -p "$PROFILE" && chmod 700 "$PROFILE"
 bash "$FILES/Fetch-Nexus.sh" || echo "Note: Nexus Launcher isn't downloaded yet; it will be the first time you open Xbox PC."
+bash "$FILES/Fetch-Mesa.sh" || echo "Note: the AMD game driver isn't downloaded yet; it will be the first time you open Xbox PC."
 # test-script leftovers in Ports
 rm -f "/userdata/roms/ports/Nexus Launcher.sh"
 

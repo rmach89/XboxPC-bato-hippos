@@ -68,7 +68,9 @@ In `/userdata/system/add-ons/xboxpc/config.json` (also reachable over the networ
 | `add_hold_seconds` | `1` | How long to hold LB + RB + LT + RT |
 | `exit_tip` | `true` | A pop-up with the exit combo when Nexus Launcher or a game starts |
 | `match_es_environment` | `true` | Batocera: opened from F1, Nexus Launcher and its games use the screen and graphics settings saved from the last EmulationStation launch |
-| `game_env` | `{"VKD3D_DISABLE_EXTENSIONS": "VK_EXT_descriptor_heap"}` | Settings passed to every game (Wine, Proton, vkd3d-proton, DXVK, Mesa); an empty value removes one |
+| `game_env` | `{}` | Settings passed to every game (Wine, Proton, vkd3d-proton, DXVK, Mesa); an empty value removes one |
+| `game_mesa` | `auto` | Batocera with AMD graphics: `auto` gives the games in `mesa_games` Xbox PC's own AMD Vulkan driver (Mesa 25.0.7) when started from Batocera's list; `always` uses it for every game; `system` never |
+| `mesa_games` | `["15539133ef4e1d0d"]` | Nexus game IDs that crash with Batocera's AMD driver (Retro Classics) |
 | `close_after_game` | `true` | Closes Nexus Launcher when you quit a game started from Batocera's list (not while a download runs) |
 | `return_to_carousel` | `true` | With Launch Single Game, go back to the carousel when Nexus Launcher closes |
 

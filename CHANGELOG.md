@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0
+
+- **Retro Classics crashing on its first frame on Batocera 44 with AMD graphics** (`vkEndCommandBuffer Exception 0xc0000005`, RX 9060 XT): it runs on HippOS's Mesa 25.0.7 but crashes with Batocera 44's Mesa 26.2.5, while other games (DOOM) run fine on Batocera's. Games listed in the new `mesa_games` setting (Retro Classics to start with) now use Xbox PC's own AMD Vulkan driver when started from Batocera's list: RADV from Mesa 25.0.7 (Ubuntu 25.04's build, unchanged, with its libraries in one folder), downloaded once (about 32 MB, SHA-256 checked) to `mesa/` and checked to load before each launch. `"game_mesa": "always"` uses it for every game, `"system"` never. 32-bit games keep Batocera's 32-bit driver.
+- The crash tests are taken back out (settings version 5): the descriptor heap/buffer switches and Proton's Wayland driver are removed from `game_env`; your own entries stay.
+
 ## 0.4.5
 
 - The GPU choice from 0.4.4 never happened: it stopped counting graphics chips at the one with the screen, so it saw only one. Fixed.

@@ -260,6 +260,53 @@ if [ "$GPU_COUNT" -gt 1 ] && [ -n "$GPU_PICK" ]; then
     echo "Games: only GPU $GPU_PICK ($GPU_WHY), of $GPU_COUNT"
 fi
 
+# AMD on Batocera: some games (DirectX 12 ones like Retro Classics) crash
+# on their first frame (vkEndCommandBuffer) with Batocera 44's Mesa 26.2 on
+# RX 9000 cards, while others (DOOM) run. Games listed in config.json
+# "mesa_games" get Xbox PC's own AMD Vulkan driver (Mesa 25.0.7, the one
+# HippOS has) when started from Batocera's list; "game_mesa": "always" uses
+# it for everything, "system" never. Checked that it loads first.
+SCREEN_VENDOR="${GPU_PICK%%:*}"
+if [ -z "$SCREEN_VENDOR" ] && [ "$GPU_COUNT" -eq 1 ]; then
+    SCREEN_VENDOR="$(sed 's/^0x//' /sys/class/drm/card[0-9]/device/vendor 2>/dev/null | head -n1)"
+fi
+MESA_PACK="$FILES/mesa/xboxpc-mesa"
+MESA_WANT="$(python3 -I - "$FILES/config.json" "$GAME_ID" <<'MW_EOF'
+import json, sys
+try:
+    c = json.load(open(sys.argv[1]))
+except Exception:
+    c = {}
+mode = c.get("game_mesa", "auto")
+games = c.get("mesa_games") if isinstance(c.get("mesa_games"), list) else []
+game = sys.argv[2]
+if mode == "always":
+    print("always")
+elif mode != "system" and game and game in games:
+    print("listed")
+elif mode != "system" and not game and games:
+    print("nexus")
+MW_EOF
+)"
+[ "$MESA_WANT" = nexus ] && [ "$OS" = batocera ] && [ "$SCREEN_VENDOR" = 1002 ] && \
+    echo "Games: Batocera's AMD driver (games in config.json mesa_games get Xbox PC's when started from Batocera's list)"
+[ "$MESA_WANT" = nexus ] && MESA_WANT=""
+if [ -n "$MESA_WANT" ] && [ "$OS" = batocera ] && [ "$SCREEN_VENDOR" = 1002 ]; then
+    [ -f "$MESA_PACK/radeon_icd.x86_64.json" ] || bash "$FILES/Fetch-Mesa.sh"
+    if [ -f "$MESA_PACK/radeon_icd.x86_64.json" ] && \
+       err="$(python3 -I -c 'import ctypes, sys; ctypes.CDLL(sys.argv[1])' "$MESA_PACK/lib/libvulkan_radeon.so" 2>&1)"; then
+        # 32-bit games keep Batocera's own 32-bit AMD driver
+        icds="$MESA_PACK/radeon_icd.x86_64.json"
+        for j in /usr/share/vulkan/icd.d/radeon_icd.i?86.json; do [ -f "$j" ] && icds="$icds:$j"; done
+        export VK_DRIVER_FILES="$icds" VK_ICD_FILENAMES="$icds"
+        echo "Games: Xbox PC's AMD driver, Mesa $(cat "$MESA_PACK/VERSION" 2>/dev/null) (instead of Batocera's; $MESA_WANT)"
+    elif [ -f "$MESA_PACK/radeon_icd.x86_64.json" ]; then
+        echo "Games: Xbox PC's AMD driver doesn't load here (${err##*$'\n'}); using Batocera's"
+    else
+        echo "Games: Xbox PC's AMD driver isn't downloaded; using Batocera's"
+    fi
+fi
+
 # your own settings for games, from config.json "game_env", e.g.
 #   "game_env": {"VKD3D_DISABLE_EXTENSIONS": "VK_EXT_descriptor_heap"}
 # (an empty value removes that setting)
