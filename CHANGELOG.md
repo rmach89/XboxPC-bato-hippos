@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.3
+
+- **Games crashing on their first frame** (`vkEndCommandBuffer Exception 0xc0000005`) on AMD graphics: this happened from EmulationStation too, so it isn't the launch. vkd3d-proton's new descriptor heap path (`VK_EXT_descriptor_heap`) is now off for games, so they use the long-tested one (settings version 4 adds it to your config.json once).
+- New `game_env` in config.json: settings passed to every game, to try fixes without a new release.
+- Nexus Launcher keeps its shared memory in /tmp instead of Batocera's small /dev/shm (`--disable-dev-shm-usage`); it ended with a Bus error after games closed.
+- xboxpc.log shows the graphics card, free shared memory and Nexus Launcher's real exit code (it always said 0).
+
 ## 0.4.2
 
 - **Games crashing when Nexus Launcher is opened from F1** (`vkEndCommandBuffer Exception 0xc0000005`), while the same game ran from EmulationStation. Each launch from EmulationStation now saves its environment, and a launch from F1 takes the screen and graphics settings from it (display, Vulkan/Mesa/NVIDIA, Wine/Proton, library paths), so games start the same way from both. xboxpc.log lists every setting it changed. Open Xbox PC from EmulationStation once after updating so there is something to match. Off with `"match_es_environment": false` in config.json.

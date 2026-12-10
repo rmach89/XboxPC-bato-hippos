@@ -225,6 +225,34 @@ else
 fi
 ulimit -n 819200 2>/dev/null
 
+# the graphics card and shared memory, for crash reports
+for d in /sys/class/drm/card[0-9]/device; do
+    [ -f "$d/vendor" ] || continue
+    echo "GPU: $(cat "$d/vendor" "$d/device" 2>/dev/null | tr '\n' ' ')driver $(basename "$(readlink "$d/driver" 2>/dev/null)" 2>/dev/null)"
+done
+echo "Shared memory (/dev/shm): $(df -h /dev/shm 2>/dev/null | awk 'NR==2 {print $4 " free of " $2}')"
+
+# your own settings for games, from config.json "game_env", e.g.
+#   "game_env": {"VKD3D_DISABLE_EXTENSIONS": "VK_EXT_descriptor_heap"}
+# (an empty value removes that setting)
+eval "$(python3 -I - "$FILES/config.json" <<'GE_EOF'
+import json, re, shlex, sys
+try:
+    env = json.load(open(sys.argv[1])).get("game_env") or {}
+except Exception:
+    env = {}
+if not isinstance(env, dict):
+    env = {}
+for k, v in env.items():
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", str(k)):
+        continue
+    if v is None or v == "":
+        print(f"unset {k}; echo " + shlex.quote(f"Games: {k} removed (config.json game_env)"))
+    else:
+        print(f"export {k}={shlex.quote(str(v))}; echo " + shlex.quote(f"Games: {k}={v} (config.json game_env)"))
+GE_EOF
+)"
+
 # sound: games play through PulseAudio's socket (PipeWire's, on Batocera).
 # Started from EmulationStation the session's runtime folder can be unset,
 # and then Wine finds no sound device: point it at the socket
@@ -305,7 +333,9 @@ stop_store() {
 trap stop_store EXIT
 
 mkdir -p "$PROFILE" && chmod 700 "$PROFILE" 2>/dev/null
-ARGS=(--no-sandbox "${SCREEN_ARGS[@]}" --nexus-profile "$PROFILE")
+# --disable-dev-shm-usage: Nexus Launcher keeps its shared memory in /tmp, not
+# in Batocera's small /dev/shm (a full /dev/shm ends Electron with a Bus error)
+ARGS=(--no-sandbox --disable-dev-shm-usage "${SCREEN_ARGS[@]}" --nexus-profile "$PROFILE")
 [ -n "$GAME_ID" ] && ARGS+=(--launch-game "$GAME_ID")
 
 # first time: install Nexus Launcher's Standard runtime for you, through its
@@ -350,8 +380,8 @@ fi
 # adds or removes the current game in Batocera's list
 XBOXPC_HOME="$FILES" python3 "$FILES/xboxpc-helper.py" --nexus-pid "$NEXUS_PID" ${GAME_ID:+--game "$GAME_ID"} &
 HELPER_PID=$!
-wait "$NEXUS_PID"
-echo "$(date): Nexus Launcher exited with code $?"
+wait "$NEXUS_PID"; NEXUS_RC=$?
+echo "$(date): Nexus Launcher exited with code $NEXUS_RC$([ "$NEXUS_RC" -gt 128 ] && echo " (signal $((NEXUS_RC-128)))")"
 kill "$HELPER_PID" 2>/dev/null
 # anything Nexus Launcher left running (its account service, a game's Wine)
 # would keep EmulationStation waiting: close it

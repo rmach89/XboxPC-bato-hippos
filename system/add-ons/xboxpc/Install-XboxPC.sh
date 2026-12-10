@@ -75,6 +75,14 @@ if c.get("config_version", 1) < 3:
     c.setdefault("esc_hold_seconds", 2)
     c["config_version"] = 3
     changed = True
+if c.get("config_version", 1) < 4:
+    # games crashed in vkEndCommandBuffer on AMD (RADV) with vkd3d-proton's
+    # new descriptor heap path: games use the long-tested one instead
+    ge = c.get("game_env") if isinstance(c.get("game_env"), dict) else {}
+    ge.setdefault("VKD3D_DISABLE_EXTENSIONS", "VK_EXT_descriptor_heap")
+    c["game_env"] = ge
+    c["config_version"] = 4
+    changed = True
 if changed:
     with open(p, "w", encoding="utf-8") as f:
         f.write(json.dumps(c, indent=2) + "\n")
