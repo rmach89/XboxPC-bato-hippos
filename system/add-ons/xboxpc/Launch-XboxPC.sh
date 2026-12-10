@@ -232,6 +232,33 @@ for d in /sys/class/drm/card[0-9]/device; do
 done
 echo "Shared memory (/dev/shm): $(df -h /dev/shm 2>/dev/null | awk 'NR==2 {print $4 " free of " $2}')"
 
+# two graphics chips (a graphics card and the processor's own): games use
+# only the one the screen is plugged into, else the card that isn't the
+# processor's. A game on one chip showing on the other crashed on its first
+# frame (vkEndCommandBuffer). config.json "game_env" can still override.
+GPU_PICK=""; GPU_COUNT=0
+for d in /sys/class/drm/card[0-9]; do
+    [ -f "$d/device/vendor" ] || continue
+    GPU_COUNT=$((GPU_COUNT+1))
+    id="$(sed 's/^0x//' "$d/device/vendor"):$(sed 's/^0x//' "$d/device/device")"
+    if grep -qx connected "$d"-*/status 2>/dev/null; then
+        GPU_PICK="$id"; GPU_WHY="the screen is plugged into it"; break
+    fi
+done
+if [ "$GPU_COUNT" -gt 1 ] && [ -z "$GPU_PICK" ]; then
+    for d in /sys/class/drm/card[0-9]; do
+        [ -f "$d/device/vendor" ] || continue
+        # the chip the computer starts its screen on
+        if [ "$(cat "$d/device/boot_vga" 2>/dev/null)" = 1 ]; then
+            GPU_PICK="$(sed 's/^0x//' "$d/device/vendor"):$(sed 's/^0x//' "$d/device/device")"; GPU_WHY="the computer starts on it"; break
+        fi
+    done
+fi
+if [ "$GPU_COUNT" -gt 1 ] && [ -n "$GPU_PICK" ]; then
+    export MESA_VK_DEVICE_SELECT="$GPU_PICK" MESA_VK_DEVICE_SELECT_FORCE_DEFAULT_DEVICE=1 DRI_PRIME="$GPU_PICK"
+    echo "Games: only GPU $GPU_PICK ($GPU_WHY), of $GPU_COUNT"
+fi
+
 # your own settings for games, from config.json "game_env", e.g.
 #   "game_env": {"VKD3D_DISABLE_EXTENSIONS": "VK_EXT_descriptor_heap"}
 # (an empty value removes that setting)

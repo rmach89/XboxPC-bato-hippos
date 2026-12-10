@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.4
+
+- **Games crashing on their first frame on PCs with two graphics chips** (a graphics card plus the processor's own, e.g. Radeon RX 9060 XT + Ryzen 7000): games now use only the chip the screen is plugged into (`MESA_VK_DEVICE_SELECT`, `DRI_PRIME`), shown in xboxpc.log. `game_env` in config.json can still override it.
+
 ## 0.4.3
 
 - **Games crashing on their first frame** (`vkEndCommandBuffer Exception 0xc0000005`) on AMD graphics: this happened from EmulationStation too, so it isn't the launch. vkd3d-proton's new descriptor heap path (`VK_EXT_descriptor_heap`) is now off for games, so they use the long-tested one (settings version 4 adds it to your config.json once).
