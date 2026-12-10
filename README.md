@@ -68,7 +68,7 @@ In `/userdata/system/add-ons/xboxpc/config.json` (also reachable over the networ
 | `match_es_environment` | `true` | Batocera: opened from F1, Nexus Launcher and its games use the screen and graphics settings saved from the last EmulationStation launch |
 | `game_env` | `{}` | Settings passed to every game (Wine, Proton, vkd3d-proton, DXVK, Mesa); an empty value removes one |
 | `game_mesa` | `auto` | Batocera with AMD graphics: `auto` gives the games in `mesa_games` Xbox PC's own AMD Vulkan driver (Mesa 25.0.7) when started from Batocera's list; `always` uses it for every game; `system` never |
-| `mesa_games` | `["15539133ef4e1d0d"]` | Nexus game IDs that crash with Batocera's AMD driver (Retro Classics) |
+| `mesa_games` | `[]` | Nexus game IDs that should use Xbox PC's AMD driver |
 | `close_after_game` | `true` | Closes Nexus Launcher when you quit a game started from Batocera's list (not while a download runs) |
 
 Changes apply the next time you close Nexus Launcher (the list is refreshed then). A Settings screen is planned (see *Roadmap*).

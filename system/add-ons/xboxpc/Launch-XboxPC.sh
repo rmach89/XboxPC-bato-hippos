@@ -120,6 +120,16 @@ if [ "$OS" = hippos ] && command -v hippos-hotkeys >/dev/null 2>&1; then
     hippos-hotkeys --new-context xboxpc '{}' >/dev/null 2>&1 && echo "HippOS: its controller hotkeys are off while Xbox PC is open"
 fi
 
+# Batocera hides the mouse pointer while EmulationStation runs, and
+# whatever it starts inherits that (SDL_NOMOUSE=1, batocera-mouse): Nexus
+# Launcher and games need it, so it's shown while Xbox PC is open and hidden
+# again afterwards
+unset SDL_NOMOUSE
+MOUSE_SHOWN=""
+if [ "$OS" = batocera ] && command -v batocera-mouse >/dev/null 2>&1 && grep -q show "$(command -v batocera-mouse)" 2>/dev/null; then
+    batocera-mouse show >/dev/null 2>&1 && MOUSE_SHOWN=1 && echo "Mouse pointer: shown (batocera-mouse show)"
+fi
+
 # AppImages mount themselves with FUSE; without it they unpack and run instead
 have_fuse() {
     [ -e /dev/fuse ] || return 1
@@ -446,6 +456,7 @@ kill "$HELPER_PID" 2>/dev/null
 XBOXPC_HOME="$FILES" python3 "$FILES/xboxpc-helper.py" --cleanup
 stop_store
 [ -n "$HOTKEYS" ] && hippos-hotkeys --default-context >/dev/null 2>&1
+[ -n "$MOUSE_SHOWN" ] && [ "$1" = "--from-es" ] && batocera-mouse hide >/dev/null 2>&1
 
 # games installed or removed in Nexus Launcher: bring Batocera's list up to date
 if XBOXPC_HOME="$FILES" python3 "$FILES/Sync-GameList.py" sync | grep -q '^changed$'; then

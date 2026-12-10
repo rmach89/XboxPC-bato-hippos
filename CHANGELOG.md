@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.2
+
+- **Mouse pointer from EmulationStation:** Batocera hides the pointer while EmulationStation runs, and Nexus Launcher and games started from it had none. Xbox PC now shows it while it's open (`batocera-mouse show`) and hides it again when it closes; `SDL_NOMOUSE` is no longer passed on.
+- Xbox PC's AMD driver didn't help Retro Classics, so no game uses it unless you list it in `mesa_games` (settings version 7 empties the old default).
+
 ## 0.5.1
 
 - **Launch Single Game is gone**: no question at install, and picking Xbox PC always shows its list. Updating takes `xboxpc` out of `/userdata/system/launchsingle.systems`; the shared Launch Single Game scripts stay for Xbox Cloud Gaming. The `return_to_carousel` settings are removed (settings version 6).

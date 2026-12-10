@@ -93,8 +93,7 @@ if c.get("config_version", 1) < 5:
         del ge["PROTON_ENABLE_WAYLAND"]
     c["game_env"] = ge
     c.setdefault("game_mesa", "auto")
-    # Retro Classics: crashes with Batocera 44's AMD driver
-    c.setdefault("mesa_games", ["15539133ef4e1d0d"])
+    c.setdefault("mesa_games", [])
     c["config_version"] = 5
     changed = True
 if c.get("config_version", 1) < 6:
@@ -102,6 +101,12 @@ if c.get("config_version", 1) < 6:
     c.pop("return_to_carousel", None)
     c.pop("return_to_carousel_delay", None)
     c["config_version"] = 6
+    changed = True
+if c.get("config_version", 1) < 7:
+    # Xbox PC's AMD driver didn't help Retro Classics: no game gets it unless listed by you
+    if c.get("mesa_games") == ["15539133ef4e1d0d"]:
+        c["mesa_games"] = []
+    c["config_version"] = 7
     changed = True
 if changed:
     with open(p, "w", encoding="utf-8") as f:
