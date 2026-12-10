@@ -38,7 +38,7 @@ Open a terminal (F1 > Applications > xterm, or SSH as `root` / `linux`) and run:
 ```sh
 curl -fsSL https://raw.githubusercontent.com/rmach89/XboxPC-bato-hippos/main/install.sh | bash
 ```
-That's all. The script downloads the rest of Xbox PC from this repository, installs it, and downloads the latest Nexus Launcher AppImage from its GitHub releases, checked against the release's SHA-512 checksum. On Batocera it asks one question (Launch Single Game). Then:
+That's all. The script downloads the rest of Xbox PC from this repository, installs it, and downloads the latest Nexus Launcher AppImage from its GitHub releases, checked against the release's SHA-512 checksum. Then:
 
 1. Restart EmulationStation (Main Menu > Quit > Restart EmulationStation).
 2. Open **Nexus Launcher** from the Xbox PC list and sign in.
