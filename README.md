@@ -21,7 +21,6 @@ Adds an **Xbox PC** system to the Batocera and HippOS carousels (under Microsoft
   | **Hotkey/Guide + Start**, or **View + Menu** (Share/Create + Options, Select + Start), held ½ s | Closes the game and Nexus Launcher, back to EmulationStation |
   | Hold **Esc** on a keyboard for 2 s | The same (a short Esc still goes to the game) |
   | Hold **LB + RB + LT + RT** for 1 s (L1 + R1 + L2 + R2), or **F8** | Adds or removes the game you're playing in the list |
-- **Launch Single Game** (optional, Batocera): picking Xbox PC opens Nexus Launcher straight away while it's the only entry, and closing it goes back to the carousel.
 - **F1 > Applications** (Batocera) or the desktop menu (HippOS): *Xbox PC* and *Xbox PC Uninstaller*.
 
 Nexus Launcher handles the Microsoft side: sign-in, licenses, downloads, the Nexus Runtime (Proton-based), and updates for itself, its runtime and your games, all from its own **Settings**.
@@ -51,7 +50,6 @@ Options, set before the command:
 
 | Option | Does |
 |---|---|
-| `XBOXPC_SINGLE_LAUNCH=yes` / `no` | Answers the Launch Single Game question |
 | `XBOXPC_APPIMAGE=/path/to/Nexus-Launcher.AppImage` | Uses an AppImage you already have |
 
 
@@ -72,7 +70,6 @@ In `/userdata/system/add-ons/xboxpc/config.json` (also reachable over the networ
 | `game_mesa` | `auto` | Batocera with AMD graphics: `auto` gives the games in `mesa_games` Xbox PC's own AMD Vulkan driver (Mesa 25.0.7) when started from Batocera's list; `always` uses it for every game; `system` never |
 | `mesa_games` | `["15539133ef4e1d0d"]` | Nexus game IDs that crash with Batocera's AMD driver (Retro Classics) |
 | `close_after_game` | `true` | Closes Nexus Launcher when you quit a game started from Batocera's list (not while a download runs) |
-| `return_to_carousel` | `true` | With Launch Single Game, go back to the carousel when Nexus Launcher closes |
 
 Changes apply the next time you close Nexus Launcher (the list is refreshed then). A Settings screen is planned (see *Roadmap*).
 
@@ -87,7 +84,6 @@ Xbox PC comes with its own background (above). To use a different one, copy a 19
 | Shortcuts | F1 > Applications | Desktop applications menu |
 | Carousel art | System themes and `/userdata/themes` | `/userdata/themes` only |
 | After a reboot or update | A service puts the shortcuts and art back | Nothing needed: everything is in `/userdata` |
-| Launch Single Game | Asked during install | Off |
 | File owner | root | The HippOS user |
 
 ## With BUA
@@ -98,7 +94,7 @@ Xbox PC works alongside [BUA (Batocera Unofficial Add-ons)](https://github.com/b
 - On labwc (Batocera 44+), Nexus Launcher gets its own full-screen window rule, next to BUA's.
 - **Installing through BUA:** BUA's app script runs the install with `XBOXPC_BUA=1`:
   ```sh
-  curl -fsSL https://raw.githubusercontent.com/rmach89/XboxPC-bato-hippos/main/install.sh | XBOXPC_BUA=1 XBOXPC_SINGLE_LAUNCH=no bash
+  curl -fsSL https://raw.githubusercontent.com/rmach89/XboxPC-bato-hippos/main/install.sh | XBOXPC_BUA=1 bash
   ```
   Then there's no *Xbox PC Uninstaller* in F1, since BUA handles removal; later updates remember it. BUA's uninstall script calls:
   ```sh
@@ -147,7 +143,6 @@ system/add-ons/xboxpc/              what gets installed
   gamebox3d.py                      3D game cases
   xboxpc-keyring.py, standins/busctl  password store and busctl stand-in for sign-in
   xboxpc-labwc.py                   full-screen window rule on labwc
-  Return-To-Carousel.py, launchsingle/   from Xbox Cloud Gaming for Batocera
 tools/batocera-nexus-setup.sh       the original test script (Ports entry only)
 art/                                logos and the sample case
 ```
@@ -160,5 +155,4 @@ art/                                logos and the sample case
 
 - [Nexus Launcher](https://github.com/domsvoboda/nexus-launcher) by domsvoboda (MIT), built on [Xodus](https://github.com/xodus-gaming/xodus).
 - [jeepney](https://gitlab.com/takluyver/jeepney) by Thomas Kluyver (MIT), bundled in `libs/python/jeepney` for the password store.
-- Return to carousel and Launch Single Game from [Xbox Cloud Gaming for Batocera](https://github.com/rmach89/xcloud-batocera-hippos).
 - Not affiliated with Microsoft or Xbox. Xbox is a trademark of Microsoft. A valid game license is required.

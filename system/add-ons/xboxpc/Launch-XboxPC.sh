@@ -98,23 +98,6 @@ if [ ! -x "$APP" ]; then
     bash "$FILES/Fetch-Nexus.sh" || { echo "Couldn't get Nexus Launcher; see above."; exit 1; }
 fi
 
-# back to the carousel afterwards: only when the list holds just Nexus
-# Launcher and Launch Single Game opened it (as Xbox Cloud Gaming does)
-TRIGGER=""
-LS_SCRIPT=/userdata/system/configs/emulationstation/scripts/game-selected/launchsingle-launch.sh
-LS_LIST=/userdata/system/launchsingle.systems
-ROMS=/userdata/roms/xboxpc
-entries="$(find "$ROMS" -maxdepth 1 -type f -name '*.xboxpc' 2>/dev/null | wc -l)"
-SINGLE=off
-if [ -f "$LS_SCRIPT" ]; then
-    if [ ! -f "$LS_LIST" ] || tr -d '\r' < "$LS_LIST" | grep -qx '[[:space:]]*xboxpc[[:space:]]*'; then SINGLE=on; fi
-fi
-if [ "$1" = "--from-es" ] && [ -z "$GAME_ID" ] && [ "$SINGLE" = on ] && [ "$entries" -le 1 ]; then
-    TRIGGER="/tmp/xboxpc-closed.$$"
-    rm -f "$TRIGGER"
-    XBOXPC_HOME="$FILES" setsid python3 "$FILES/Return-To-Carousel.py" --armed "$TRIGGER" < /dev/null > /dev/null 2>&1 &
-fi
-
 # F1 > Applications shortcuts live in a system folder a Batocera update
 # replaces: put back any that went missing, from the copies in /userdata
 if [ "$OS" = batocera ]; then
@@ -469,11 +452,6 @@ if XBOXPC_HOME="$FILES" python3 "$FILES/Sync-GameList.py" sync | grep -q '^chang
     : > /tmp/xboxpc-gamelist-changed
 fi
 
-if [ -n "$TRIGGER" ]; then
-    echo xboxpc > /tmp/launchsingle_hold
-    : > "$TRIGGER"
-    setsid bash -c "sleep 5; rm -f '$TRIGGER'" < /dev/null > /dev/null 2>&1 &
-fi
 if [ -f /tmp/xboxpc-gamelist-changed ]; then
     rm -f /tmp/xboxpc-gamelist-changed
     echo "Batocera's game list changed: reloading EmulationStation's games"

@@ -3,7 +3,7 @@
 # copies the package into /userdata/system/add-ons/xboxpc.
 # Adds the "xboxpc" system (under Microsoft in the carousel), Nexus
 # Launcher's entry and your installed games in its list, the carousel art,
-# F1 shortcuts (Batocera), optional Launch Single Game, and downloads Nexus
+# F1 shortcuts (Batocera), and downloads Nexus
 # Launcher itself. Built the same way as Xbox Cloud Gaming for Batocera.
 LOGDIR=/userdata/system/logs
 LOG=$LOGDIR/xboxpc-install.log
@@ -35,8 +35,8 @@ fi
 missing=""
 for f in VERSION config.json es_systems_xboxpc.cfg gamelist.xml xboxpc.png xboxpc-stacked.png xboxpc-icon.png \
          xboxpc-uninstall-icon.png Fetch-Nexus.sh Fetch-Mesa.sh Launch-XboxPC.sh xboxpc-helper.py Sync-GameList.py gamebox3d.py \
-         Return-To-Carousel.py xboxpc-service.sh xboxpc-theme-art.sh uninstall.sh Uninstall-From-Menu.sh \
-         launchsingle/launchsingle-arm.sh launchsingle/launchsingle-launch.sh xboxpc-keyring.py standins/busctl \
+         xboxpc-service.sh xboxpc-theme-art.sh uninstall.sh Uninstall-From-Menu.sh \
+         xboxpc-keyring.py standins/busctl \
          dbus-session.conf libs/python/jeepney/__init__.py Setup-Runtime.py xboxpc-labwc.py; do
     [ -s "$FILES/$f" ] || missing="$missing $f"
 done
@@ -97,6 +97,12 @@ if c.get("config_version", 1) < 5:
     c.setdefault("mesa_games", ["15539133ef4e1d0d"])
     c["config_version"] = 5
     changed = True
+if c.get("config_version", 1) < 6:
+    # Launch Single Game and its return to the carousel are gone
+    c.pop("return_to_carousel", None)
+    c.pop("return_to_carousel_delay", None)
+    c["config_version"] = 6
+    changed = True
 if changed:
     with open(p, "w", encoding="utf-8") as f:
         f.write(json.dumps(c, indent=2) + "\n")
@@ -106,43 +112,18 @@ CONFIG_EOF
 # Windows line endings from copying on a PC, then permissions
 chmod +x "$FILES"/libs/*/libcups.so.2 2>/dev/null
 for f in xboxpc-labwc.py Setup-Runtime.py xboxpc-keyring.py standins/busctl dbus-session.conf es_systems_xboxpc.cfg gamelist.xml config.json Fetch-Nexus.sh Fetch-Mesa.sh Launch-XboxPC.sh xboxpc-helper.py Sync-GameList.py \
-         gamebox3d.py Return-To-Carousel.py xboxpc-service.sh xboxpc-theme-art.sh uninstall.sh Uninstall-From-Menu.sh \
-         launchsingle/launchsingle-arm.sh launchsingle/launchsingle-launch.sh; do
+         gamebox3d.py xboxpc-service.sh xboxpc-theme-art.sh uninstall.sh Uninstall-From-Menu.sh; do
     tr -d '\r' < "$FILES/$f" > "$FILES/$f.tmp" && mv "$FILES/$f.tmp" "$FILES/$f"
 done
 chmod +x "$FILES"/*.sh "$FILES"/*.py "$FILES/standins/busctl"
 
-# --- Launch Single Game (optional; install.sh asks: XBOXPC_SINGLE_LAUNCH=yes/no) ---
-SINGLE="${XBOXPC_SINGLE_LAUNCH:-no}"
-LS_WAS_INSTALLED=0
-[ -f "$LS_SCRIPT" ] && [ -f "$LS_ARM" ] && LS_WAS_INSTALLED=1
-if [ "$SINGLE" = yes ]; then
-    mkdir -p "$LS_DIR/system-selected" "$LS_DIR/game-selected"
-    # the same scripts Xbox Cloud Gaming installs: updating them is harmless
-    cp -f "$FILES/launchsingle/launchsingle-arm.sh" "$LS_ARM"
-    cp -f "$FILES/launchsingle/launchsingle-launch.sh" "$LS_SCRIPT"
-    chmod +x "$LS_ARM" "$LS_SCRIPT"
-    if [ -f "$LIST" ]; then
-        if ! tr -d '\r' < "$LIST" | grep -qx '[[:space:]]*xboxpc[[:space:]]*'; then
-            [ -n "$(tail -c 1 "$LIST")" ] && echo >> "$LIST"
-            echo xboxpc >> "$LIST"
-            touch "$FILES/added-to-list"
-            echo "Added xboxpc to $LIST."
-        fi
-    elif [ "$LS_WAS_INSTALLED" = 0 ]; then
-        printf '%s\n' "# Launch Single Game: systems that open their only game straight away." \
-            "# One system short name per line. Delete this file to allow every system." xboxpc > "$LIST"
-        touch "$FILES/added-to-list"
-        echo "Created $LIST with xboxpc."
-    fi
-    echo "Launch Single Game: on for Xbox PC (only while its list holds just Nexus Launcher)."
-else
-    if [ -f "$FILES/added-to-list" ] && [ -f "$LIST" ]; then
-        tr -d '\r' < "$LIST" | grep -vx '[[:space:]]*xboxpc[[:space:]]*' > "$LIST.tmp" && mv "$LIST.tmp" "$LIST"
-        rm -f "$FILES/added-to-list"
-        echo "Took xboxpc out of $LIST."
-    fi
-    echo "Launch Single Game: off for Xbox PC."
+# --- Launch Single Game is gone (0.5.1): take xboxpc out of its list. Its
+# scripts stay: Xbox Cloud Gaming may use them for its own system, and with
+# no xboxpc line they never act on Xbox PC ---
+rm -rf "$FILES/launchsingle" "$FILES/Return-To-Carousel.py" "$FILES/added-to-list"
+if [ -f "$LIST" ] && tr -d '\r' < "$LIST" | grep -qx '[[:space:]]*xboxpc[[:space:]]*'; then
+    tr -d '\r' < "$LIST" | grep -vx '[[:space:]]*xboxpc[[:space:]]*' > "$LIST.tmp" && mv "$LIST.tmp" "$LIST"
+    echo "Launch Single Game is no longer part of Xbox PC: took xboxpc out of $LIST."
 fi
 
 # --- the system and Nexus Launcher's entry ---

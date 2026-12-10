@@ -5,7 +5,6 @@
 # It downloads the rest of Xbox PC from GitHub, then installs it. Run it
 # again to update; your settings, sign-in and games are kept.
 # Options, set before "bash":
-#   XBOXPC_SINGLE_LAUNCH=yes / no   answer the Launch Single Game question
 #   XBOXPC_APPIMAGE=<file>          use a Nexus Launcher AppImage you already have
 #   XBOXPC_BRANCH=<branch>          install from another branch (default main)
 if [ -n "${BASH_SOURCE[0]:-}" ] && [ -f "${BASH_SOURCE[0]}" ]; then
@@ -60,39 +59,8 @@ for f in "$ROOT/system/add-ons/xboxpc/"*; do
 done
 [ -f "$ROOT/README.md" ] && cp -f "$ROOT/README.md" "$FILES/README.md"
 
-# Launch Single Game (optional, Batocera): picking Xbox PC in the carousel
-# opens Nexus Launcher straight away while its list holds only that entry
-SINGLE="${XBOXPC_SINGLE_LAUNCH:-}"
-if [ -z "$SINGLE" ]; then
-    SINGLE=no
-    tr -d '\r' 2>/dev/null < "$USERDATA/system/launchsingle.systems" | grep -qx '[[:space:]]*xboxpc[[:space:]]*' && SINGLE=yes
-    if [ "$OS" = batocera ] && [ -t 0 ]; then
-        cat <<'SINGLE_EOF'
-
-------------------------------------------------------------------------
- Launch Single Game (optional)
-------------------------------------------------------------------------
- With it, picking Xbox PC in the carousel opens Nexus Launcher straight
- away, and closing it takes you back to the carousel. That only happens
- while Xbox PC's list holds just Nexus Launcher: once your installed games
- are listed, you see the list as usual.
- It's the same small add-on Xbox Cloud Gaming uses, and it only acts on
- the systems named in /userdata/system/launchsingle.systems.
-------------------------------------------------------------------------
-SINGLE_EOF
-        if [ "$SINGLE" = yes ]; then
-            read -r -p "Keep Launch Single Game for Xbox PC? [Y/n] " a
-            case "$a" in n|N|no|NO) SINGLE=no ;; esac
-        else
-            read -r -p "Use Launch Single Game for Xbox PC? [y/N] " a
-            case "$a" in y|Y|yes|YES) SINGLE=yes ;; esac
-        fi
-    fi
-fi
-case "$SINGLE" in yes|y|Y|YES|1|true) SINGLE=yes ;; *) SINGLE=no ;; esac
-
 say "Setting up Xbox PC and downloading Nexus Launcher (about 200 MB)..."
-XBOXPC_SINGLE_LAUNCH="$SINGLE" XBOXPC_APPIMAGE="${XBOXPC_APPIMAGE:-}" bash "$FILES/Install-XboxPC.sh"
+XBOXPC_APPIMAGE="${XBOXPC_APPIMAGE:-}" bash "$FILES/Install-XboxPC.sh"
 cat "$LOGDIR/xboxpc-install.log" 2>/dev/null
 [ -f "$USERDATA/system/configs/emulationstation/es_systems_xboxpc.cfg" ] || fail "Xbox PC didn't install; see above."
 echo

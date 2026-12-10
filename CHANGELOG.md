@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1
+
+- **Launch Single Game is gone**: no question at install, and picking Xbox PC always shows its list. Updating takes `xboxpc` out of `/userdata/system/launchsingle.systems`; the shared Launch Single Game scripts stay for Xbox Cloud Gaming. The `return_to_carousel` settings are removed (settings version 6).
+
 ## 0.5.0
 
 - **Retro Classics crashing on its first frame on Batocera 44 with AMD graphics** (`vkEndCommandBuffer Exception 0xc0000005`, RX 9060 XT): it runs on HippOS's Mesa 25.0.7 but crashes with Batocera 44's Mesa 26.2.5, while other games (DOOM) run fine on Batocera's. Games listed in the new `mesa_games` setting (Retro Classics to start with) now use Xbox PC's own AMD Vulkan driver when started from Batocera's list: RADV from Mesa 25.0.7 (Ubuntu 25.04's build, unchanged, with its libraries in one folder), downloaded once (about 32 MB, SHA-256 checked) to `mesa/` and checked to load before each launch. `"game_mesa": "always"` uses it for every game, `"system"` never. 32-bit games keep Batocera's 32-bit driver.

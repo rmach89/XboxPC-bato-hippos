@@ -23,9 +23,6 @@ Tick each one and note anything odd. Logs are in `/userdata/system/logs`.
 - [ ] Holding LB + RB + LT + RT in a game hides it from the list (shows after closing); again brings it back
 - [ ] `"game_list_3d": true` in config.json, then open and close Nexus Launcher: 3D boxes appear
 
-## Launch Single Game (Batocera, if chosen)
-- [ ] With no games listed: picking Xbox PC opens Nexus Launcher; closing it returns to the carousel
-
 ## Reboot and uninstall
 - [ ] After a reboot: F1 shortcuts and carousel logo are still there
 - [ ] Xbox PC Uninstaller removes the system, shortcuts and logo; your games stay in `/userdata/system/Games`
